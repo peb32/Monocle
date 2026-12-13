@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
@@ -10,7 +11,7 @@ namespace Monocle;
 public partial class MainWindow : Window
 {
     readonly App app;
-    readonly List<(Button, string, Mode)> modeTips = [];
+    readonly List<(TextBlock, Mode)> modeKeys = [];
     string? file; // the saved screenshot, which edits are written to
     string? shownPath; // what the folder button shows
     Update? update;
@@ -24,14 +25,17 @@ public partial class MainWindow : Window
         InitializeComponent();
         foreach (var (mode, label, tip) in new[]
         {
-            (Mode.Region, "Region", "Select an area"), (Mode.Active, "Window", "The active window"), (Mode.UnderCursor, "Under cursor", "The window under the cursor"),
-            (Mode.Monitor, "Monitor", "The monitor with the cursor"), (Mode.Full, "Full screen", "All monitors"),
+            (Mode.Region, "Region", "Select an area"), (Mode.Monitor, "Monitor", "The monitor with the cursor"), (Mode.Full, "Full screen", "All monitors"),
         })
         {
-            var button = new Button { Content = label, Classes = { "flat" } };
+            var keys = new TextBlock { FontSize = 12, Opacity = 0.65 };
+            DockPanel.SetDock(keys, Dock.Right);
+            var button = new Button { Classes = { "row" }, Content = new DockPanel { Children = { keys, new TextBlock { Text = label } } } };
+            ToolTip.SetTip(button, tip);
+            AutomationProperties.SetName(button, label);
             button.Click += (_, _) => Take(mode);
             Modes.Children.Add(button);
-            modeTips.Add((button, tip, mode));
+            modeKeys.Add((keys, mode));
         }
 
         Tools.Attach(Canvas);
@@ -65,12 +69,11 @@ public partial class MainWindow : Window
         EnableButtons();
     }
 
-    /// <summary>Puts the current shortcuts in the tooltips and the empty page.</summary>
+    /// <summary>Puts the current shortcuts beside the modes and in the empty page.</summary>
     public void ShowShortcuts()
     {
-        foreach (var (button, tip, mode) in modeTips)
-            ToolTip.SetTip(button, Settings.Current.ShortcutName(mode) is { } key ? $"{tip} ({key})" : tip);
-        Hint.Text = Settings.Current.ShortcutName(Mode.Region) is { } region ? $"Pick a mode above, or press {region} in any app." : "Pick a mode above.";
+        foreach (var (keys, mode) in modeKeys) keys.Text = Settings.Current.ShortcutName(mode);
+        Hint.Text = Settings.Current.ShortcutName(Mode.Region) is { } region ? $"Pick a mode on the right, or press {region} in any app." : "Pick a mode on the right.";
     }
 
     protected override void OnClosing(WindowClosingEventArgs e)
@@ -90,7 +93,7 @@ public partial class MainWindow : Window
     {
         lastMode = mode;
         var s = Settings.Current;
-        _ = app.Capture(new Shot(mode, s.Pointer, s.Frame, TimeSpan.FromSeconds(s.DelaySeconds)), true);
+        _ = app.Capture(new Shot(mode, s.Pointer, TimeSpan.FromSeconds(s.DelaySeconds)), true);
     }
 
     /// <summary>Shows a new screenshot. Path is where it was saved, or null when that failed.</summary>

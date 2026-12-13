@@ -1,0 +1,23 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Monocle.PermissionWindow"
+        Title="Monocle needs permission" Icon="/Assets/icon.png" Width="460" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterScreen">
+  <StackPanel Margin="24,28,24,24">
+    <Image Source="/Assets/icon.png" Width="64" Height="64" />
+    <TextBlock Text="Allow screen recording" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,16,0,6" />
+    <TextBlock Text="macOS does not let Monocle see your screen yet, so it cannot take screenshots." Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,20" />
+    <Border Classes="panel">
+      <StackPanel Classes="rows">
+        <DockPanel><TextBlock Text="1.  Open System Settings with the button below" TextWrapping="Wrap" /></DockPanel>
+        <Rectangle />
+        <DockPanel><TextBlock Text="2.  Turn on Monocle under Screen Recording" TextWrapping="Wrap" /></DockPanel>
+        <Rectangle />
+        <DockPanel><TextBlock Text="3.  Come back and restart Monocle" TextWrapping="Wrap" /></DockPanel>
+      </StackPanel>
+    </Border>
+    <TextBlock Text="Already on? After an update, remove Monocle from that list with the minus button and start again at step 1." FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="4,10,4,0" />
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,20,0,0">
+      <Button Name="RestartButton" Content="Restart Monocle" HorizontalAlignment="Stretch" Click="OnRestart" />
+      <Button Name="AllowButton" Grid.Column="1" Classes="accent" Content="Open System Settings" HorizontalAlignment="Stretch" IsDefault="True" Click="OnAllow" />
+    </Grid>
+  </StackPanel>
+</Window>

@@ -9,7 +9,7 @@ bool Rejects(params string[] args) { try { Options.Parse(args); return false; } 
 var o = Options.Parse(["-b", "-r", "-p", "-d", "1500", "-o", "x.png"]);
 Check(o is { Background: true, Mode: Mode.Region, Pointer: true } && o.Delay == TimeSpan.FromSeconds(1.5) && Path.IsPathRooted(o.Output), "parse");
 Check(Options.Parse([]).Mode == null, "no arguments");
-Check(Rejects("-d") && Rejects("-d", "-5") && Rejects("-d", "x") && Rejects("--nope") && Rejects("-o", "x.png"), "bad arguments");
+Check(Rejects("-d") && Rejects("-d", "-5") && Rejects("-d", "x") && Rejects("--nope") && Rejects("-o", "x.png") && Rejects("-u") && Rejects("-a"), "bad arguments");
 
 var now = new DateTime(2026, 1, 2, 3, 4, 5);
 string At(string name) => Path.Combine("d", name);
@@ -35,11 +35,11 @@ Check(!Logic.CanBeGlobal(new(Key.A)) && !Logic.CanBeGlobal(new(Key.A, KeyModifie
 Check((Logic.MacKeyCode(Key.A), Logic.MacKeyCode(Key.S), Logic.MacKeyCode(Key.D4), Logic.MacKeyCode(Key.D0), Logic.MacKeyCode(Key.M)) == (0u, 1u, 21u, 29u, 46u), "macOS key codes");
 Check((Logic.MacKeyCode(Key.OemTilde), Logic.MacKeyCode(Key.F1), Logic.MacKeyCode(Key.F20)) == (50u, 122u, 90u) && Logic.MacKeyCode(Key.PrintScreen) == null && Logic.MacKeyCode(Key.None) == null, "macOS special keys");
 
-var custom = new Settings { Shortcuts = { ["Full"] = "Ctrl+Alt+F9", ["Region"] = "", ["Active"] = "nonsense+", ["Open"] = "Ctrl+Alt+F8" } };
+var custom = new Settings { Shortcuts = { ["Full"] = "Ctrl+Alt+F9", ["Region"] = "", ["Monitor"] = "nonsense+", ["Open"] = "Ctrl+Alt+F8", ["UnderCursor"] = "Ctrl+Alt+F7" } };
 Check(custom.Shortcut(Mode.Full) is { Key: Key.F9 } && custom.Shortcut(Mode.Region) == null, "custom and disabled shortcuts");
 var defaults = Enum.GetValues<Mode>().Select(m => new Settings().ShortcutName(m)).OfType<string>().ToList();
-Check(defaults.Count == 4 && defaults.Distinct().Count() == 4, "default shortcuts differ");
-Check(ctrlShiftS.Equals(new Settings().Shortcut(Mode.Region)) && custom.Shortcut(Mode.Active) is { Key: Key.D2 }, "default and unreadable shortcuts");
+Check(defaults.Count == 3 && defaults.Distinct().Count() == 3, "default shortcuts differ");
+Check(ctrlShiftS.Equals(new Settings().Shortcut(Mode.Region)) && custom.Shortcut(Mode.Monitor) is { Key: Key.D1 } && new Settings().Shortcut(Mode.Full) is { Key: Key.D2 }, "default and unreadable shortcuts");
 Check(Logic.MacKeyCode(Key.Left) == 123u && Logic.MacKeyCode(Key.NumPad9) == 92u && Logic.MacKeyCode(Key.F24) == null, "macOS arrow, number pad and missing keys");
 
 string Release(string tag, string url) => $$"""{"tag_name":"{{tag}}","html_url":"https://github.com/o/r/releases/tag/x","assets":[{"name":"Monocle-9-macos-x64.dmg","browser_download_url":"https://github.com/no"},{"name":"Monocle-9-windows-x64-setup.exe","browser_download_url":"{{url}}"}]}""";

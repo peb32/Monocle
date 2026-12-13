@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Monocle</AssemblyName>
     <RootNamespace>Monocle</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Copyright>Copyright (c) 2026 Johnny</Copyright>
     <Description>Monocle screenshot tool</Description>
     <Nullable>enable</Nullable>

@@ -1,17 +1,15 @@
 <Application xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Monocle.App" Name="Monocle" RequestedThemeVariant="Dark">
   <Application.Resources>
-    <SolidColorBrush x:Key="Ground" Color="#12141C" />
-    <SolidColorBrush x:Key="Surface" Color="#1C1F2B" />
-    <SolidColorBrush x:Key="Raised" Color="#2A2E3F" />
-    <SolidColorBrush x:Key="Line" Color="#2E3344" />
-    <SolidColorBrush x:Key="Dash" Color="#525A75" />
-    <SolidColorBrush x:Key="Ink" Color="#F2EFEA" />
-    <SolidColorBrush x:Key="Muted" Color="#C3C7D6" />
-    <SolidColorBrush x:Key="Accent" Color="#98A2FF" />
-    <SolidColorBrush x:Key="OnAccent" Color="#0E1030" />
-    <SolidColorBrush x:Key="Warm" Color="#FFB38A" />
-    <SolidColorBrush x:Key="OnWarm" Color="#2A1608" />
+    <SolidColorBrush x:Key="Ground" Color="#141414" />
+    <SolidColorBrush x:Key="Surface" Color="#1E1E1E" />
+    <SolidColorBrush x:Key="Raised" Color="#2E2E2E" />
+    <SolidColorBrush x:Key="Line" Color="#333333" />
+    <SolidColorBrush x:Key="Dash" Color="#5C5C5C" />
+    <SolidColorBrush x:Key="Ink" Color="#F0F0F0" />
+    <SolidColorBrush x:Key="Muted" Color="#B0B0B0" />
+    <SolidColorBrush x:Key="Accent" Color="#EDEDED" />
+    <SolidColorBrush x:Key="OnAccent" Color="#141414" />
 
     <StaticResource x:Key="ButtonBackground" ResourceKey="Surface" />
     <StaticResource x:Key="ButtonBackgroundPointerOver" ResourceKey="Raised" />
@@ -25,8 +23,8 @@
     <StaticResource x:Key="ButtonBorderBrushPressed" ResourceKey="Dash" />
     <StaticResource x:Key="ButtonBorderBrushDisabled" ResourceKey="Line" />
     <StaticResource x:Key="AccentButtonBackground" ResourceKey="Accent" />
-    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#B4BCFF" />
-    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#848FF0" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#CFCFCF" />
     <StaticResource x:Key="AccentButtonBackgroundDisabled" ResourceKey="Surface" />
     <StaticResource x:Key="AccentButtonForeground" ResourceKey="OnAccent" />
     <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="OnAccent" />
@@ -60,7 +58,7 @@
   <Application.Styles>
     <FluentTheme DensityStyle="Compact">
       <FluentTheme.Palettes>
-        <ColorPaletteResources x:Key="Dark" Accent="#98A2FF" RegionColor="#12141C" ChromeMediumLow="#1C1F2B" ChromeMedium="#1C1F2B" />
+        <ColorPaletteResources x:Key="Dark" Accent="#EDEDED" RegionColor="#141414" ChromeMediumLow="#1E1E1E" ChromeMedium="#1E1E1E" />
       </FluentTheme.Palettes>
     </FluentTheme>
 
@@ -101,6 +99,15 @@
     </Style>
     <Style Selector="Button.flat.round">
       <Setter Property="Width" Value="30" />
+    </Style>
+    <!-- One capture mode per row in the side panel -->
+    <Style Selector="Button.row">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
     <Style Selector="ComboBox">
       <Setter Property="Height" Value="34" />

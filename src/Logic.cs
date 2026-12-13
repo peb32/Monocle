@@ -4,15 +4,15 @@ using Avalonia.Input;
 
 namespace Monocle;
 
-public enum Mode { Full, Monitor, Active, UnderCursor, Region }
+public enum Mode { Full, Monitor, Region }
 
-/// <summary>One capture request. Frame means titlebar and borders on Windows, shadow on macOS.</summary>
-public record Shot(Mode Mode, bool Pointer, bool Frame, TimeSpan Delay);
+/// <summary>One capture request.</summary>
+public record Shot(Mode Mode, bool Pointer, TimeSpan Delay);
 
 public class Options
 {
     public Mode? Mode;
-    public bool Background, Tray, Pointer, NoFrame, Copy, Help;
+    public bool Background, Tray, Pointer, Copy, Help;
     public TimeSpan? Delay;
     public string? Output;
 
@@ -20,12 +20,8 @@ public class Options
         Usage: Monocle [options]
           -f, --fullscreen         Capture all monitors
           -m, --current            Capture the monitor with the pointer
-          -a, --activewindow       Capture the active window
-          -u, --windowundercursor  Capture the window under the pointer
           -r, --region             Capture a rectangular region
-          -p, --pointer            Include the mouse pointer (macOS: not with -a, -u)
-          -e, --no-decoration      Leave out titlebar and borders (Windows)
-          -S, --no-shadow          Leave out the window shadow (macOS)
+          -p, --pointer            Include the mouse pointer
           -d, --delay <ms>         Wait before capturing
           -b, --background         Capture without the window, then exit
           -o, --output <file>      File to write (.png, .jpg), with -b
@@ -44,11 +40,8 @@ public class Options
             {
                 case "-f" or "--fullscreen": o.Mode = Monocle.Mode.Full; break;
                 case "-m" or "--current": o.Mode = Monocle.Mode.Monitor; break;
-                case "-a" or "--activewindow": o.Mode = Monocle.Mode.Active; break;
-                case "-u" or "--windowundercursor": o.Mode = Monocle.Mode.UnderCursor; break;
                 case "-r" or "--region": o.Mode = Monocle.Mode.Region; break;
                 case "-p" or "--pointer": o.Pointer = true; break;
-                case "-e" or "--no-decoration" or "-S" or "--no-shadow": o.NoFrame = true; break;
                 case "-b" or "--background": o.Background = true; break;
                 case "-c" or "--copy-image": o.Copy = true; break;
                 case "--tray": o.Tray = true; break;

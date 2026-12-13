@@ -17,8 +17,6 @@ public class WindowsPlatform : Platform
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
-    public override string FrameLabel => "Include window titlebar and borders";
-
     // Setup writes a new uninstaller every time. Without one (a development build) this is a fixed date.
     public override string InstallId => File.GetLastWriteTimeUtc(Path.Combine(AppContext.BaseDirectory, "Uninstall.exe")).Ticks.ToString();
 
@@ -66,29 +64,6 @@ public class WindowsPlatform : Platform
         DrawIconEx(dc, ci.Pos.X - ii.HotX - origin.X, ci.Pos.Y - ii.HotY - origin.Y, ci.Cursor, 0, 0, 0, 0, 3);
         DeleteObject(ii.Mask);
         DeleteObject(ii.Color);
-    }
-
-    // shortcut: crops the screen, so rounded corners show what is behind them; use Windows.Graphics.Capture for transparency.
-    public override Task<Bitmap> CaptureWindow(bool underCursor, bool frame, bool pointer)
-    {
-        nint hwnd = GetForegroundWindow();
-        if (underCursor && GetCursorPos(out var p)) hwnd = GetAncestor(WindowFromPoint(p), 2);
-        if (hwnd == 0) throw new InvalidOperationException("No window found.");
-        RECT r;
-        if (frame)
-        {
-            // Extended frame bounds: the visible window, without the invisible resize border.
-            if (DwmGetWindowAttribute(hwnd, 9, out r, 16) != 0 && !GetWindowRect(hwnd, out r)) throw new Win32Exception();
-        }
-        else
-        {
-            POINT origin = default;
-            if (!GetClientRect(hwnd, out r) || !ClientToScreen(hwnd, ref origin)) throw new Win32Exception();
-            r = new RECT { Left = origin.X, Top = origin.Y, Right = origin.X + r.Right, Bottom = origin.Y + r.Bottom };
-        }
-        var visible = new PixelRect(new PixelPoint(r.Left, r.Top), new PixelPoint(r.Right, r.Bottom)).Intersect(VirtualScreen);
-        if (visible.Width <= 0 || visible.Height <= 0) throw new InvalidOperationException("The window is not on screen.");
-        return CaptureRect(visible, pointer);
     }
 
     public override IReadOnlyList<PixelRect> Windows()
@@ -169,12 +144,6 @@ public class WindowsPlatform : Platform
     [DllImport("user32")] static extern bool GetCursorInfo(ref CURSORINFO ci);
     [DllImport("user32")] static extern bool GetIconInfo(nint icon, out ICONINFO ii);
     [DllImport("user32")] static extern bool DrawIconEx(nint dc, int x, int y, nint icon, int w, int h, int step, nint brush, int flags);
-    [DllImport("user32")] static extern nint GetForegroundWindow();
-    [DllImport("user32")] static extern nint WindowFromPoint(POINT p);
-    [DllImport("user32")] static extern nint GetAncestor(nint hwnd, int flags);
-    [DllImport("user32", SetLastError = true)] static extern bool GetWindowRect(nint hwnd, out RECT r);
-    [DllImport("user32", SetLastError = true)] static extern bool GetClientRect(nint hwnd, out RECT r);
-    [DllImport("user32", SetLastError = true)] static extern bool ClientToScreen(nint hwnd, ref POINT p);
     [DllImport("user32")] static extern int GetSystemMetrics(int index);
     [DllImport("user32")] static extern bool RegisterHotKey(nint hwnd, int id, uint mods, uint key);
     [DllImport("user32")] static extern bool UnregisterHotKey(nint hwnd, int id);

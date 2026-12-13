@@ -22,9 +22,6 @@ public class MacPlatform : Platform
 
     static string AgentPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library/LaunchAgents/monocle.plist");
 
-    public override string FrameLabel => "Include window shadow";
-    public override string PointerLabel => "Include the mouse pointer (not in window captures)";
-
     // Copying the app from the disk image makes a new file, so a new inode. Its dates are copied and do not change.
     public override string InstallId
     {
@@ -60,13 +57,23 @@ public class MacPlatform : Platform
         }
     }
 
+    public override bool CanCapture => CGPreflightScreenCaptureAccess();
+
+    public override void AskToCapture()
+    {
+        CGRequestScreenCaptureAccess(); // adds Monocle to the list in System Settings
+        Process.Start("/usr/bin/open", ["x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"]);
+    }
+
+    public override void Relaunch()
+    {
+        Program.StopListening(); // or the new one would hand over to us and quit
+        var bundle = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(Environment.ProcessPath)!, "../.."));
+        Process.Start("/usr/bin/open", ["-n", bundle]).WaitForExit();
+    }
+
     public override async Task<Bitmap> CaptureRect(PixelRect r, bool pointer) =>
         await Run([.. pointer ? ["-C"] : Array.Empty<string>(), $"-R{r.X},{r.Y},{r.Width},{r.Height}"])
-        ?? throw new InvalidOperationException("screencapture made no image.");
-
-    // shortcut: screencapture cannot draw the pointer on a single window; needs ScreenCaptureKit.
-    public override async Task<Bitmap> CaptureWindow(bool underCursor, bool frame, bool pointer) =>
-        await Run([.. frame ? Array.Empty<string>() : ["-o"], $"-l{FindWindow(underCursor)}"])
         ?? throw new InvalidOperationException("screencapture made no image.");
 
     public override async Task<Bitmap> CaptureAll(IReadOnlyList<Screen> screens, bool pointer)
@@ -133,36 +140,20 @@ public class MacPlatform : Platform
         return p;
     }
 
-    static int FindWindow(bool underCursor)
+    /// <summary>Normal windows and popups.</summary>
+    public override IReadOnlyList<PixelRect> Windows()
     {
-        var cursor = CursorPoint();
-        foreach (var w in WindowList())
-        {
-            if (w.Owner == Environment.ProcessId) continue;
-            var r = w.Bounds;
-            bool match = underCursor ? cursor.X >= r.X && cursor.X < r.X + r.W && cursor.Y >= r.Y && cursor.Y < r.Y + r.H : w.Layer == 0;
-            if (match) return w.Number;
-        }
-        throw new InvalidOperationException("No window found.");
-    }
-
-    public override IReadOnlyList<PixelRect> Windows() =>
-        [.. WindowList().Select(w => new PixelRect((int)w.Bounds.X, (int)w.Bounds.Y, (int)w.Bounds.W, (int)w.Bounds.H))];
-
-    /// <summary>Normal windows and popups, front to back.</summary>
-    static List<(int Number, int Owner, int Layer, CGRect Bounds)> WindowList()
-    {
-        var found = new List<(int, int, int, CGRect)>();
+        var found = new List<PixelRect>();
         var list = CGWindowListCopyWindowInfo(1 | 16, 0); // on screen, without desktop elements; front to back
         if (list == 0) return found;
         for (nint i = 0; i < CFArrayGetCount(list); i++)
         {
             var w = CFArrayGetValueAtIndex(list, i);
-            int layer = Number(w, "kCGWindowLayer");
-            if (layer is not (0 or 3 or 8 or 101)) continue; // normal, floating, modal, popup menu. Others are the Dock, menu bar and system overlays.
+            // 0 normal, 3 floating, 8 modal, 101 popup menu. Others are the Dock, menu bar and system overlays.
+            if (Number(w, "kCGWindowLayer") is not (0 or 3 or 8 or 101)) continue;
             if (!CGRectMakeWithDictionaryRepresentation(Value(w, "kCGWindowBounds"), out var r)) continue;
             if (r.W < 20 || r.H < 20 || Alpha(w) == 0) continue; // invisible helper windows
-            found.Add((Number(w, "kCGWindowNumber"), Number(w, "kCGWindowOwnerPID"), layer, r));
+            found.Add(new((int)r.X, (int)r.Y, (int)r.W, (int)r.H));
         }
         CFRelease(list);
         return found;

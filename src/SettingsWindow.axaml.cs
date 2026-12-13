@@ -14,8 +14,7 @@ public partial class SettingsWindow : Window
     const string Help = "Click a shortcut, then press the new keys.";
     public static readonly (Mode Mode, string Label)[] Labels =
     [
-        (Mode.Region, "Select an area"), (Mode.Monitor, "Capture the current monitor"), (Mode.Active, "Capture the active window"),
-        (Mode.Full, "Capture all monitors"), (Mode.UnderCursor, "Capture the window under the cursor"),
+        (Mode.Region, "Select an area"), (Mode.Monitor, "Capture the current monitor"), (Mode.Full, "Capture all monitors"),
     ];
 
     readonly App app;
@@ -39,18 +38,13 @@ public partial class SettingsWindow : Window
         }
         ShowKeys(app.HotkeyProblem ?? Help);
 
-        PointerLabel.Text = Platform.Current.PointerLabel;
-        AutomationProperties.SetName(PointerBox, Platform.Current.PointerLabel);
-        FrameLabel.Text = Platform.Current.FrameLabel;
-        AutomationProperties.SetName(FrameBox, Platform.Current.FrameLabel);
         PointerBox.IsChecked = settings.Pointer;
-        FrameBox.IsChecked = settings.Frame;
         HideBox.IsChecked = settings.HideAfter;
         UpdateBox.IsChecked = settings.CheckUpdates;
         VersionText.Text = $"Monocle {Updates.Current.ToString(3)}";
         LoginBox.IsChecked = Platform.Current.StartAtLogin;
         FolderText.Text = Images.Folder;
-        foreach (var box in new[] { PointerBox, FrameBox, HideBox, UpdateBox }) box.IsCheckedChanged += OnSetting;
+        foreach (var box in new[] { PointerBox, HideBox, UpdateBox }) box.IsCheckedChanged += OnSetting;
         LoginBox.IsCheckedChanged += OnLogin;
 
         AddHandler(KeyDownEvent, OnRecordKey, RoutingStrategies.Tunnel);
@@ -147,7 +141,6 @@ public partial class SettingsWindow : Window
     void OnSetting(object? sender, RoutedEventArgs e)
     {
         settings.Pointer = PointerBox.IsChecked == true;
-        settings.Frame = FrameBox.IsChecked == true;
         settings.HideAfter = HideBox.IsChecked == true;
         settings.CheckUpdates = UpdateBox.IsChecked == true;
         settings.Save();

@@ -1,5 +1,5 @@
 ; Build: dotnet publish src -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o dist/win
-;        makensis /DVERSION=0.2.0 installer/windows.nsi
+;        makensis /DVERSION=0.3.0 installer/windows.nsi
 Unicode true
 ManifestDPIAware true
 !include MUI2.nsh

@@ -6,7 +6,6 @@ namespace Monocle;
 public class Settings
 {
     public bool Pointer { get; set; }
-    public bool Frame { get; set; } = true;
     public bool HideAfter { get; set; }
     public int DelaySeconds { get; set; }
     /// <summary>The install whose welcome window was closed. A reinstall shows it again.</summary>
@@ -49,11 +48,7 @@ public class Settings
     }
 
     // The same on every system. Letters other than S would take common browser and editor shortcuts.
-    static KeyGesture? Default(Mode mode)
-    {
-        Key key = mode switch { Mode.Region => Key.S, Mode.Monitor => Key.D1, Mode.Active => Key.D2, Mode.Full => Key.D3, _ => Key.None };
-        return key == Key.None ? null : new(key, KeyModifiers.Control | KeyModifiers.Shift);
-    }
+    static KeyGesture Default(Mode mode) => new(mode switch { Mode.Region => Key.S, Mode.Monitor => Key.D1, _ => Key.D2 }, KeyModifiers.Control | KeyModifiers.Shift);
 
     public KeyGesture? Shortcut(Mode mode)
     {

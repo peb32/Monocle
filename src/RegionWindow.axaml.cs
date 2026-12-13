@@ -224,7 +224,8 @@ public partial class RegionWindow : Window
 
     class Surface(RegionWindow w) : Control
     {
-        static readonly IBrush Dim = new SolidColorBrush(Colors.Black, 0.5), Accent = new SolidColorBrush(Color.Parse("#98A2FF"));
+        static readonly IBrush Dim = new SolidColorBrush(Colors.Black, 0.5), Accent = Brushes.White;
+        static readonly IPen HandleEdge = new Pen(new SolidColorBrush(Color.Parse("#141414")), 1); // visible on white screens
 
         public override void Render(DrawingContext ctx)
         {
@@ -243,7 +244,7 @@ public partial class RegionWindow : Window
             }
             foreach (var x in new[] { sel.Left, sel.Center.X, sel.Right })
                 foreach (var y in new[] { sel.Top, sel.Center.Y, sel.Bottom })
-                    if (x != sel.Center.X || y != sel.Center.Y) ctx.DrawEllipse(Accent, null, new Point(x, y), 4, 4);
+                    if (x != sel.Center.X || y != sel.Center.Y) ctx.DrawEllipse(Accent, HandleEdge, new Point(x, y), 4, 4);
             double s = w.Canvas.Image!.PixelSize.Width / all.Width;
             Label(ctx, $"{sel.Width * s:0} × {sel.Height * s:0}", new Point(sel.Left + 8, sel.Top > 40 ? sel.Top - 32 : sel.Top + 12), false);
         }
@@ -252,7 +253,7 @@ public partial class RegionWindow : Window
         {
             var t = new FormattedText(text, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, Typeface.Default, 14, Brushes.White);
             if (center) at -= new Point(t.Width / 2, t.Height / 2);
-            ctx.DrawRectangle(new SolidColorBrush(Color.Parse("#12141C"), 0.85), null, new Rect(at.X - 10, at.Y - 4, t.Width + 20, t.Height + 8), 13, 13);
+            ctx.DrawRectangle(new SolidColorBrush(Color.Parse("#141414"), 0.85), null, new Rect(at.X - 10, at.Y - 4, t.Width + 20, t.Height + 8), 13, 13);
             ctx.DrawText(t, at);
         }
     }

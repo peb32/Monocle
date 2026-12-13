@@ -1,5 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Monocle.StyleBar">
-  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+  <WrapPanel VerticalAlignment="Center">
     <ListBox Name="Swatches" Classes="picker colors" AutomationProperties.Name="Color">
       <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
     </ListBox>
@@ -14,5 +14,5 @@
     <Button Name="RedoButton" Classes="flat round" AutomationProperties.Name="Redo">
       <Path Classes="icon" Data="{StaticResource Redo}" />
     </Button>
-  </StackPanel>
+  </WrapPanel>
 </UserControl>

@@ -8,8 +8,8 @@
       <Setter Property="Margin" Value="4,22,0,8" />
     </Style>
     <Style Selector="Button.recording /template/ ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Warm}" />
-      <Setter Property="Foreground" Value="{StaticResource OnWarm}" />
+      <Setter Property="Background" Value="{StaticResource Accent}" />
+      <Setter Property="Foreground" Value="{StaticResource OnAccent}" />
     </Style>
   </Window.Styles>
   <ScrollViewer>
@@ -25,13 +25,8 @@
       <Border Classes="panel">
         <StackPanel Classes="rows">
           <DockPanel>
-            <ToggleSwitch Name="PointerBox" />
-            <TextBlock Name="PointerLabel" />
-          </DockPanel>
-          <Rectangle />
-          <DockPanel>
-            <ToggleSwitch Name="FrameBox" />
-            <TextBlock Name="FrameLabel" />
+            <ToggleSwitch Name="PointerBox" AutomationProperties.Name="Include the mouse pointer" />
+            <TextBlock Text="Include the mouse pointer" />
           </DockPanel>
         </StackPanel>
       </Border>
@@ -66,7 +61,7 @@
           </DockPanel>
         </StackPanel>
       </Border>
-      <TextBlock Name="LoginMessage" Margin="4,8,4,0" FontSize="12" Foreground="{StaticResource Warm}" TextWrapping="Wrap" IsVisible="False" />
+      <TextBlock Name="LoginMessage" Margin="4,8,4,0" FontSize="12" Foreground="{StaticResource Ink}" TextWrapping="Wrap" IsVisible="False" />
       <TextBlock Name="VersionText" Margin="4,12,4,0" FontSize="12" Foreground="{StaticResource Muted}" />
     </StackPanel>
   </ScrollViewer>

@@ -17,6 +17,7 @@ public class App : Application
     CancellationTokenSource? countdown;
     readonly Dictionary<Mode, (NativeMenuItem Item, string Label)> trayItems = [];
     SettingsWindow? settings;
+    PermissionWindow? permission;
     NativeMenu menu = null!;
     bool capturing, updateOffered;
 
@@ -41,7 +42,7 @@ public class App : Application
             var host = new Window();
             var image = o.Mode == Mode.Region
                 ? (await RegionWindow.Select(Os, host.Screens.All, o.Pointer, false))?.Image
-                : await Grab(new Shot(o.Mode ?? Mode.Full, o.Pointer, !o.NoFrame, default), host.Screens.All);
+                : await Grab(new Shot(o.Mode ?? Mode.Full, o.Pointer, default), host.Screens.All);
             if (image != null)
             {
                 if (o.Copy) await Images.Copy(image, host);
@@ -63,13 +64,36 @@ public class App : Application
         InputElement.KeyDownEvent.AddClassHandler<Window>(OnWindowKey);
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
             activatable.Activated += (_, e) => { if (e.Kind == ActivationKind.Reopen) ShowWindow(); };
+        if (!Blocked()) Start();
+        CheckForUpdates();
+    }
+
+    /// <summary>Opens what the user should see first.</summary>
+    public void Start()
+    {
         if (HotkeyProblem != null) ShowSettings(); // it says which one, and other keys can be picked there
         // On macOS --tray means start at login, where a welcome would only be in the way. Windows setup starts us with it.
         bool login = Program.Options.Tray && OperatingSystem.IsMacOS();
         if (Settings.Current.WelcomedInstall != Os.InstallId && Program.Options.Mode == null && !login) ShowWelcome();
         else if (!Program.Options.Tray) Handle(Program.Options);
-        CheckForUpdates();
     }
+
+    /// <summary>Shows how to allow screen recording instead of whatever was asked for, when nothing would work without it.</summary>
+    bool Blocked()
+    {
+        if (Os.CanCapture) return false;
+        foreach (var w in desktop.Windows.Where(w => w != permission && w.IsVisible).ToList()) w.Close(); // the permission can be taken away later
+        if (permission == null)
+        {
+            permission = new PermissionWindow(this);
+            permission.Closed += (_, _) => permission = null;
+            permission.Show();
+        }
+        permission.Activate();
+        return true;
+    }
+
+    public void Restart() { Os.Relaunch(); desktop.Shutdown(); }
 
     // Without a menu bar of its own, macOS gives an app none of these.
     void OnWindowKey(Window w, KeyEventArgs e)
@@ -87,11 +111,10 @@ public class App : Application
     {
         if (o.Tray) return;
         if (o.Mode == null && o.Delay == null) { ShowWindow(); return; }
-        var s = Settings.Current;
-        _ = Capture(new Shot(o.Mode ?? Mode.Full, o.Pointer || s.Pointer, s.Frame && !o.NoFrame, o.Delay ?? default), true);
+        _ = Capture(new Shot(o.Mode ?? Mode.Full, o.Pointer || Settings.Current.Pointer, o.Delay ?? default), true);
     }
 
-    void OnHotkey(Mode mode) => _ = Capture(new Shot(mode, Settings.Current.Pointer, Settings.Current.Frame, default), false);
+    void OnHotkey(Mode mode) => _ = Capture(new Shot(mode, Settings.Current.Pointer, default), false);
 
     /// <summary>What to tell the user about shortcuts the OS refused, or null.</summary>
     public string? HotkeyProblem { get; private set; }
@@ -123,6 +146,7 @@ public class App : Application
 
     public void ShowSettings()
     {
+        if (Blocked()) return;
         if (settings == null)
         {
             settings = new SettingsWindow(this);
@@ -153,7 +177,7 @@ public class App : Application
     /// </summary>
     public async Task Capture(Shot shot, bool fromWindow)
     {
-        if (capturing) return;
+        if (capturing || Blocked()) return;
         if (!window.SaveEdits()) { ShowWindow(); return; } // never throw away drawings
         capturing = true;
         List<Window> hidden = [];
@@ -202,14 +226,14 @@ public class App : Application
         var cursor = Os.Cursor;
         return shot.Mode switch
         {
-            Mode.Full => await Os.CaptureAll(screens, shot.Pointer),
             Mode.Monitor => await Os.CaptureRect((screens.FirstOrDefault(s => s.Bounds.Contains(cursor)) ?? screens[0]).Bounds, shot.Pointer),
-            _ => await Os.CaptureWindow(shot.Mode == Mode.UnderCursor, shot.Frame, shot.Pointer),
+            _ => await Os.CaptureAll(screens, shot.Pointer),
         };
     }
 
     void ShowWindow()
     {
+        if (Blocked()) return;
         window.Show();
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Activate();

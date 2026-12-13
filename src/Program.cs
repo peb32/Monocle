@@ -39,9 +39,12 @@ static class Program
         catch (Exception e) when (e is TimeoutException or IOException or UnauthorizedAccessException) { return false; }
     }
 
+    static NamedPipeServerStream? listening;
+    public static void StopListening() => listening?.Dispose();
+
     public static async Task Listen(Action<Options> received)
     {
-        using var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+        using var pipe = listening = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
         while (true)
         {
             await pipe.WaitForConnectionAsync();

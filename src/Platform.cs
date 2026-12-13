@@ -14,15 +14,19 @@ public abstract class Platform
         OperatingSystem.IsMacOS() ? new MacPlatform() :
         throw new PlatformNotSupportedException("Only Windows and macOS are supported.");
 
-    public abstract string FrameLabel { get; }
-    public virtual string PointerLabel => "Include the mouse pointer";
     /// <summary>Changes each time Monocle is installed.</summary>
     public abstract string InstallId { get; }
     public abstract PixelPoint Cursor { get; }
     public abstract bool StartAtLogin { get; set; }
 
+    /// <summary>False while the OS does not let Monocle see the screen, so nothing would work.</summary>
+    public virtual bool CanCapture => true;
+    /// <summary>Opens the place where the user can allow it.</summary>
+    public virtual void AskToCapture() { }
+    /// <summary>Starts a new Monocle. The caller quits this one.</summary>
+    public virtual void Relaunch() { }
+
     public abstract Task<Bitmap> CaptureRect(PixelRect rect, bool pointer);
-    public abstract Task<Bitmap> CaptureWindow(bool underCursor, bool frame, bool pointer);
     public abstract Task<Bitmap> CaptureAll(IReadOnlyList<Screen> screens, bool pointer);
     /// <summary>The visible windows of all apps, front to back.</summary>
     public abstract IReadOnlyList<PixelRect> Windows();
