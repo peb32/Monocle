@@ -1,0 +1,12 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Monocle.WelcomeWindow"
+        Title="Welcome to Monocle" Icon="/Assets/icon.png" Width="460" SizeToContent="Height" CanResize="False" WindowStartupLocation="CenterScreen">
+  <StackPanel Margin="24,28,24,24">
+    <Image Source="/Assets/icon.png" Width="64" Height="64" />
+    <TextBlock Text="Thanks for using Monocle" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,16,0,6" />
+    <TextBlock Name="Where" Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,20" />
+    <Border Classes="panel"><StackPanel Name="Keys" Classes="rows" /></Border>
+    <Button Classes="accent" Content="Done" HorizontalAlignment="Stretch" IsDefault="True" IsCancel="True" Margin="0,20,0,6" Click="OnDone" />
+    <Button Classes="flat" Background="Transparent" Foreground="{StaticResource Accent}" Content="Change shortcuts" HorizontalAlignment="Center" Click="OnChange" />
+  </StackPanel>
+</Window>

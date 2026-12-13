@@ -1,0 +1,63 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Monocle" x:Class="Monocle.MainWindow"
+        Title="Monocle" Icon="/Assets/icon.png" Width="1120" Height="720" MinWidth="880" MinHeight="540" WindowStartupLocation="CenterScreen">
+  <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="Auto,*" Margin="14" RowSpacing="12" ColumnSpacing="14">
+    <DockPanel Grid.ColumnSpan="2" LastChildFill="False">
+      <Border Classes="panel" Height="40" Padding="12,0,5,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Path Classes="icon" Data="{StaticResource Capture}" Stroke="{StaticResource Warm}" Margin="0,0,8,0" />
+          <StackPanel Name="Modes" Orientation="Horizontal" Spacing="2" />
+          <Button Name="CancelButton" Classes="flat" IsVisible="False" Click="OnCancel" />
+        </StackPanel>
+      </Border>
+      <ComboBox Name="DelayBox" Width="112" Margin="8,0" VerticalAlignment="Center" AutomationProperties.Name="Delay before the capture" ToolTip.Tip="Delay before the capture" SelectionChanged="OnDelay" />
+      <Button DockPanel.Dock="Right" Classes="round" ToolTip.Tip="Settings" AutomationProperties.Name="Settings" Click="OnSettings" Margin="8,0,0,0">
+        <Path Classes="icon" Data="{StaticResource Sliders}" />
+      </Button>
+      <Button Name="SaveButton" DockPanel.Dock="Right" Classes="accent" Content="Save" Click="OnSave" Margin="8,0,0,0" />
+      <Button Name="SaveAsButton" DockPanel.Dock="Right" Content="Save as…" Click="OnSaveAs" Margin="8,0,0,0" />
+      <Button Name="CopyButton" DockPanel.Dock="Right" Content="Copy" Click="OnCopy" />
+    </DockPanel>
+
+    <Border Grid.Row="1" Classes="panel" CornerRadius="24" Padding="5" VerticalAlignment="Center">
+      <ListBox Name="Tools" Classes="picker tools" SelectionChanged="OnTool" AutomationProperties.Name="Annotation tools" />
+    </Border>
+
+    <Panel Grid.Row="1" Grid.Column="1">
+      <local:AnnotationCanvas x:Name="Canvas" />
+      <Panel Name="Empty">
+        <Rectangle Stroke="{StaticResource Dash}" StrokeThickness="1" StrokeDashArray="4,4" RadiusX="24" RadiusY="24" />
+        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+          <Border Width="60" Height="60" CornerRadius="30" Background="{StaticResource Warm}" Margin="0,0,0,12">
+            <Viewbox Width="28" Height="28"><Path Classes="icon" Data="{StaticResource Capture}" Stroke="{StaticResource OnWarm}" /></Viewbox>
+          </Border>
+          <TextBlock Text="Take a screenshot" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" />
+          <TextBlock Name="Hint" Foreground="{StaticResource Muted}" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Panel>
+    </Panel>
+
+    <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,*" ColumnSpacing="14">
+      <TextBlock Name="Status" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
+      <Border Grid.Column="1" Classes="panel" Height="40" Padding="6,0">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <ListBox Name="Swatches" Classes="picker colors" SelectionChanged="OnStyle" AutomationProperties.Name="Color">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+          <Rectangle Width="1" Height="18" Fill="{StaticResource Line}" Margin="8,0" />
+          <ListBox Name="WidthPicker" Classes="picker" SelectionChanged="OnStyle" AutomationProperties.Name="Line width">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </ListBox>
+          <Rectangle Width="1" Height="18" Fill="{StaticResource Line}" Margin="8,0" />
+          <Button Name="UndoButton" Classes="flat round" AutomationProperties.Name="Undo" Click="OnUndo">
+            <Path Classes="icon" Data="{StaticResource Undo}" />
+          </Button>
+          <Button Name="RedoButton" Classes="flat round" AutomationProperties.Name="Redo" Click="OnRedo">
+            <Path Classes="icon" Data="{StaticResource Redo}" />
+          </Button>
+        </StackPanel>
+      </Border>
+      <Button Name="FolderButton" Grid.Column="2" HorizontalAlignment="Right" Content="Show in folder" IsVisible="False" Click="OnFolder" />
+    </Grid>
+  </Grid>
+</Window>

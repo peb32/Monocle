@@ -1,0 +1,73 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="Monocle.SettingsWindow"
+        Title="Monocle settings" Icon="/Assets/icon.png" Width="520" SizeToContent="Height" MaxHeight="800" CanResize="False" WindowStartupLocation="CenterScreen">
+  <Window.Styles>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Margin" Value="4,22,0,8" />
+    </Style>
+    <Style Selector="ToggleSwitch">
+      <Setter Property="DockPanel.Dock" Value="Right" />
+      <Setter Property="OnContent" Value="" />
+      <Setter Property="OffContent" Value="" />
+      <Setter Property="MinWidth" Value="0" />
+    </Style>
+    <Style Selector="Button.recording /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Warm}" />
+      <Setter Property="Foreground" Value="{StaticResource OnWarm}" />
+    </Style>
+  </Window.Styles>
+  <ScrollViewer>
+    <StackPanel Margin="20,0,20,22">
+      <DockPanel>
+        <Button DockPanel.Dock="Right" Classes="flat" Background="Transparent" Foreground="{StaticResource Accent}" Content="Reset to defaults" VerticalAlignment="Bottom" Margin="0,0,0,4" Click="OnReset" />
+        <TextBlock Classes="heading" Text="Shortcuts" />
+      </DockPanel>
+      <Border Classes="panel"><StackPanel Name="Keys" Classes="rows" /></Border>
+      <TextBlock Name="Message" Margin="4,8,4,0" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+
+      <TextBlock Classes="heading" Text="Capture" />
+      <Border Classes="panel">
+        <StackPanel Classes="rows">
+          <DockPanel>
+            <ToggleSwitch Name="PointerBox" AutomationProperties.Name="Include the mouse pointer" />
+            <TextBlock Text="Include the mouse pointer" />
+          </DockPanel>
+          <Rectangle />
+          <DockPanel>
+            <ToggleSwitch Name="FrameBox" />
+            <TextBlock Name="FrameLabel" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="heading" Text="Saving" />
+      <Border Classes="panel">
+        <StackPanel Classes="rows">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Change…" AutomationProperties.Name="Change the save folder" Background="{StaticResource Ground}" Click="OnFolder" />
+            <TextBlock Text="Save to" Margin="0,0,12,0" />
+            <TextBlock Name="FolderText" Foreground="{StaticResource Muted}" TextTrimming="PathSegmentEllipsis" Margin="0,0,12,0" />
+          </DockPanel>
+          <Rectangle />
+          <DockPanel>
+            <ToggleSwitch Name="HideBox" AutomationProperties.Name="Hide Monocle after Save or Copy" />
+            <TextBlock Text="Hide Monocle after Save or Copy" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+
+      <TextBlock Classes="heading" Text="General" />
+      <Border Classes="panel">
+        <StackPanel Classes="rows">
+          <DockPanel>
+            <ToggleSwitch Name="LoginBox" AutomationProperties.Name="Start at login" />
+            <TextBlock Text="Start at login" />
+          </DockPanel>
+        </StackPanel>
+      </Border>
+      <TextBlock Name="LoginMessage" Margin="4,8,4,0" FontSize="12" Foreground="{StaticResource Warm}" TextWrapping="Wrap" IsVisible="False" />
+    </StackPanel>
+  </ScrollViewer>
+</Window>
