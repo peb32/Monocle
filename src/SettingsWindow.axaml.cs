@@ -12,16 +12,16 @@ namespace Monocle;
 public partial class SettingsWindow : Window
 {
     const string Help = "Click a shortcut, then press the new keys.";
-    public static readonly (HotkeyAction Action, string Label)[] Labels =
+    public static readonly (Mode Mode, string Label)[] Labels =
     [
-        (HotkeyAction.Open, "Take a screenshot and open it"), (HotkeyAction.Region, "Save a region"),
-        (HotkeyAction.Active, "Save the active window"), (HotkeyAction.Full, "Save the full screen"),
+        (Mode.Region, "Select an area"), (Mode.Monitor, "Capture the current monitor"), (Mode.Active, "Capture the active window"),
+        (Mode.Full, "Capture all monitors"), (Mode.UnderCursor, "Capture the window under the cursor"),
     ];
 
     readonly App app;
     readonly Settings settings = Settings.Current;
-    readonly Dictionary<HotkeyAction, Button> buttons = [];
-    HotkeyAction? recording;
+    readonly Dictionary<Mode, Button> buttons = [];
+    Mode? recording;
 
     public SettingsWindow() : this((App)Application.Current!) { } // for the XAML loader
 
@@ -39,14 +39,18 @@ public partial class SettingsWindow : Window
         }
         ShowKeys(app.HotkeyProblem ?? Help);
 
+        PointerLabel.Text = Platform.Current.PointerLabel;
+        AutomationProperties.SetName(PointerBox, Platform.Current.PointerLabel);
         FrameLabel.Text = Platform.Current.FrameLabel;
         AutomationProperties.SetName(FrameBox, Platform.Current.FrameLabel);
         PointerBox.IsChecked = settings.Pointer;
         FrameBox.IsChecked = settings.Frame;
         HideBox.IsChecked = settings.HideAfter;
+        UpdateBox.IsChecked = settings.CheckUpdates;
+        VersionText.Text = $"Monocle {Updates.Current.ToString(3)}";
         LoginBox.IsChecked = Platform.Current.StartAtLogin;
         FolderText.Text = Images.Folder;
-        foreach (var box in new[] { PointerBox, FrameBox, HideBox }) box.IsCheckedChanged += OnSetting;
+        foreach (var box in new[] { PointerBox, FrameBox, HideBox, UpdateBox }) box.IsCheckedChanged += OnSetting;
         LoginBox.IsCheckedChanged += OnLogin;
 
         AddHandler(KeyDownEvent, OnRecordKey, RoutingStrategies.Tunnel);
@@ -68,7 +72,7 @@ public partial class SettingsWindow : Window
         Message.Text = message;
     }
 
-    void Record(HotkeyAction action)
+    void Record(Mode action)
     {
         app.PauseHotkeys(); // or the current shortcuts would fire instead of reaching this window
         recording = action;
@@ -101,6 +105,11 @@ public partial class SettingsWindow : Window
             ShowKeys(OperatingSystem.IsMacOS() ? "Add ⌃, ⌥ or ⌘, so the key still works in other apps." : "Add Ctrl, Alt or Win, so the key still works in other apps.");
             return;
         }
+        if (OperatingSystem.IsMacOS() && Logic.MacKeyCode(gesture.Key) == null)
+        {
+            ShowKeys("This key cannot be used in a shortcut. Press other keys.");
+            return;
+        }
         foreach (var (other, label) in Labels)
             if (other != action && gesture.Equals(settings.Shortcut(other)))
             {
@@ -110,15 +119,15 @@ public partial class SettingsWindow : Window
         Change(action, gesture);
     }
 
-    void Change(HotkeyAction action, KeyGesture? gesture)
+    void Change(Mode action, KeyGesture? gesture)
     {
-        bool had = settings.Shortcuts.TryGetValue(action, out var old);
-        settings.Shortcuts[action] = gesture?.ToString() ?? "";
+        bool had = settings.Shortcuts.TryGetValue(action.ToString(), out var old);
+        settings.Shortcuts[action.ToString()] = gesture?.ToString() ?? "";
         string? refused = null;
         if (app.ApplyHotkeys().Contains(action))
         {
             refused = $"{settings.ShortcutName(action)} is taken by another app or by the system. Nothing was changed.";
-            if (had) settings.Shortcuts[action] = old!; else settings.Shortcuts.Remove(action);
+            if (had) settings.Shortcuts[action.ToString()] = old!; else settings.Shortcuts.Remove(action.ToString());
             app.ApplyHotkeys();
         }
         recording = null;
@@ -140,7 +149,9 @@ public partial class SettingsWindow : Window
         settings.Pointer = PointerBox.IsChecked == true;
         settings.Frame = FrameBox.IsChecked == true;
         settings.HideAfter = HideBox.IsChecked == true;
+        settings.CheckUpdates = UpdateBox.IsChecked == true;
         settings.Save();
+        if (sender == UpdateBox) app.CheckForUpdates();
     }
 
     void OnLogin(object? sender, RoutedEventArgs e)

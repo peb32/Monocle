@@ -4,7 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>Monocle</AssemblyName>
     <RootNamespace>Monocle</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Copyright>Copyright (c) 2026 Johnny</Copyright>
     <Description>Monocle screenshot tool</Description>
     <Nullable>enable</Nullable>
@@ -15,7 +15,7 @@
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
-    <AvaloniaResource Include="Assets/icon.png" />
+    <AvaloniaResource Include="Assets/*.png" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
   </ItemGroup>

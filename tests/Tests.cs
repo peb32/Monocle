@@ -35,11 +35,32 @@ Check(!Logic.CanBeGlobal(new(Key.A)) && !Logic.CanBeGlobal(new(Key.A, KeyModifie
 Check((Logic.MacKeyCode(Key.A), Logic.MacKeyCode(Key.S), Logic.MacKeyCode(Key.D4), Logic.MacKeyCode(Key.D0), Logic.MacKeyCode(Key.M)) == (0u, 1u, 21u, 29u, 46u), "macOS key codes");
 Check((Logic.MacKeyCode(Key.OemTilde), Logic.MacKeyCode(Key.F1), Logic.MacKeyCode(Key.F20)) == (50u, 122u, 90u) && Logic.MacKeyCode(Key.PrintScreen) == null && Logic.MacKeyCode(Key.None) == null, "macOS special keys");
 
-var custom = new Settings { Shortcuts = { [HotkeyAction.Full] = "Ctrl+Alt+F9", [HotkeyAction.Region] = "", [HotkeyAction.Active] = "nonsense+" } };
-Check(custom.Shortcut(HotkeyAction.Full) is { Key: Key.F9 } && custom.Shortcut(HotkeyAction.Region) == null, "custom and disabled shortcuts");
-var defaults = Enum.GetValues<HotkeyAction>().Select(a => new Settings().ShortcutName(a)).ToList();
-Check(defaults.Distinct().Count() == 4 && !defaults.Contains(null), "every action has its own default shortcut");
-Check(ctrlShiftS.Equals(custom.Shortcut(HotkeyAction.Open)) && custom.Shortcut(HotkeyAction.Active) != null, "default and unreadable shortcuts");
+var custom = new Settings { Shortcuts = { ["Full"] = "Ctrl+Alt+F9", ["Region"] = "", ["Active"] = "nonsense+", ["Open"] = "Ctrl+Alt+F8" } };
+Check(custom.Shortcut(Mode.Full) is { Key: Key.F9 } && custom.Shortcut(Mode.Region) == null, "custom and disabled shortcuts");
+var defaults = Enum.GetValues<Mode>().Select(m => new Settings().ShortcutName(m)).OfType<string>().ToList();
+Check(defaults.Count == 4 && defaults.Distinct().Count() == 4, "default shortcuts differ");
+Check(ctrlShiftS.Equals(new Settings().Shortcut(Mode.Region)) && custom.Shortcut(Mode.Active) is { Key: Key.D2 }, "default and unreadable shortcuts");
+Check(Logic.MacKeyCode(Key.Left) == 123u && Logic.MacKeyCode(Key.NumPad9) == 92u && Logic.MacKeyCode(Key.F24) == null, "macOS arrow, number pad and missing keys");
+
+string Release(string tag, string url) => $$"""{"tag_name":"{{tag}}","html_url":"https://github.com/o/r/releases/tag/x","assets":[{"name":"Monocle-9-macos-x64.dmg","browser_download_url":"https://github.com/no"},{"name":"Monocle-9-windows-x64-setup.exe","browser_download_url":"{{url}}"}]}""";
+const string Setup = "windows-x64-setup.exe", Good = "https://github.com/o/r/setup.exe";
+var running = new Version(0, 2, 0, 0);
+Check(Logic.NewerRelease(Release("v0.10.0", Good), running, Setup) is { Url: Good }, "newer release");
+Check(Logic.NewerRelease(Release("v0.2.0", Good), running, Setup) == null && Logic.NewerRelease(Release("v0.1.9", Good), running, Setup) == null, "same or older release");
+Check(Logic.NewerRelease(Release("nightly", Good), running, Setup) == null && Logic.NewerRelease(Release("v1.0.0", "file:///c:/x.exe"), running, Setup) == null, "odd tag or address");
+Check(Logic.NewerRelease(Release("v1.0.0", Good), running, "missing.dmg")?.Url.Contains("/tag/") == true, "no download for this system opens the release page");
+
+PixelRect[] apps = [new(2100, 100, 400, 300), new(1900, 0, 1000, 900)];
+var second = new PixelRect(2000, 0, 2000, 1600); // a monitor at 200%
+Check(Logic.WindowAt(apps, second, screen, new(100, 100)) == new Rect(50, 50, 200, 150), "front window wins");
+Check(Logic.WindowAt(apps, second, screen, new(300, 300)) == new Rect(0, 0, 450, 450), "window cut at the edge of the monitor");
+Check(Logic.WindowAt(apps, second, screen, new(900, 700)) == default, "no window there");
+
+var bar = new Size(500, 90);
+Check(Logic.PlaceBar(new(600, 100, 300, 200), bar, screen) == new Point(400, 310), "toolbar below");
+Check(Logic.PlaceBar(new(600, 500, 300, 250), bar, screen) == new Point(400, 370), "toolbar above");
+Check(Logic.PlaceBar(new(0, 0, 1000, 800), bar, screen) == new Point(490, 700), "toolbar inside a full screen selection");
+Check(Logic.PlaceBar(new(5, 100, 50, 50), bar, screen).X == 10, "toolbar stays on screen");
 
 Console.WriteLine(failed == 0 ? "All tests passed" : $"{failed} failed");
 return failed;

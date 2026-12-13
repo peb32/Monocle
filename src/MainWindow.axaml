@@ -14,13 +14,12 @@
       <Button DockPanel.Dock="Right" Classes="round" ToolTip.Tip="Settings" AutomationProperties.Name="Settings" Click="OnSettings" Margin="8,0,0,0">
         <Path Classes="icon" Data="{StaticResource Sliders}" />
       </Button>
-      <Button Name="SaveButton" DockPanel.Dock="Right" Classes="accent" Content="Save" Click="OnSave" Margin="8,0,0,0" />
-      <Button Name="SaveAsButton" DockPanel.Dock="Right" Content="Save as…" Click="OnSaveAs" Margin="8,0,0,0" />
-      <Button Name="CopyButton" DockPanel.Dock="Right" Content="Copy" Click="OnCopy" />
+      <Button Name="CopyButton" DockPanel.Dock="Right" Classes="accent" Content="Copy" Click="OnCopy" Margin="8,0,0,0" />
+      <Button Name="SaveAsButton" DockPanel.Dock="Right" Content="Save as…" Click="OnSaveAs" />
     </DockPanel>
 
     <Border Grid.Row="1" Classes="panel" CornerRadius="24" Padding="5" VerticalAlignment="Center">
-      <ListBox Name="Tools" Classes="picker tools" SelectionChanged="OnTool" AutomationProperties.Name="Annotation tools" />
+      <local:ToolList x:Name="Tools" Classes="picker tools" AutomationProperties.Name="Annotation tools" />
     </Border>
 
     <Panel Grid.Row="1" Grid.Column="1">
@@ -40,24 +39,14 @@
     <Grid Grid.Row="2" Grid.ColumnSpan="2" ColumnDefinitions="*,Auto,*" ColumnSpacing="14">
       <TextBlock Name="Status" Margin="6,0,0,0" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite" />
       <Border Grid.Column="1" Classes="panel" Height="40" Padding="6,0">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <ListBox Name="Swatches" Classes="picker colors" SelectionChanged="OnStyle" AutomationProperties.Name="Color">
-            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-          </ListBox>
-          <Rectangle Width="1" Height="18" Fill="{StaticResource Line}" Margin="8,0" />
-          <ListBox Name="WidthPicker" Classes="picker" SelectionChanged="OnStyle" AutomationProperties.Name="Line width">
-            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-          </ListBox>
-          <Rectangle Width="1" Height="18" Fill="{StaticResource Line}" Margin="8,0" />
-          <Button Name="UndoButton" Classes="flat round" AutomationProperties.Name="Undo" Click="OnUndo">
-            <Path Classes="icon" Data="{StaticResource Undo}" />
-          </Button>
-          <Button Name="RedoButton" Classes="flat round" AutomationProperties.Name="Redo" Click="OnRedo">
-            <Path Classes="icon" Data="{StaticResource Redo}" />
-          </Button>
-        </StackPanel>
+        <local:StyleBar x:Name="StylePicker" />
       </Border>
-      <Button Name="FolderButton" Grid.Column="2" HorizontalAlignment="Right" Content="Show in folder" IsVisible="False" Click="OnFolder" />
+      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button Name="UpdateButton" IsVisible="False" Click="OnUpdate" />
+        <Button Name="FolderButton" Classes="round" ToolTip.Tip="Show in folder" AutomationProperties.Name="Show in folder" IsVisible="False" Click="OnFolder">
+          <Path Classes="icon" Data="{StaticResource Folder}" />
+        </Button>
+      </StackPanel>
     </Grid>
   </Grid>
 </Window>

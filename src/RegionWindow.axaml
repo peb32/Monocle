@@ -1,0 +1,26 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Monocle" x:Class="Monocle.RegionWindow"
+        Title="Select a region" WindowDecorations="None" Topmost="True" ShowInTaskbar="False" CanResize="False" WindowStartupLocation="Manual" Cursor="Cross">
+  <Panel Name="Root">
+    <local:AnnotationCanvas x:Name="Canvas" Fill="True" />
+    <Border Name="Bar" Classes="panel" Cursor="Arrow" Padding="8,6" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="False">
+      <StackPanel Spacing="4">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+            <Button Name="OpenButton" Classes="flat round" ToolTip.Tip="Open in Monocle" AutomationProperties.Name="Open in Monocle">
+              <Path Classes="icon" Data="{StaticResource OpenWindow}" />
+            </Button>
+            <Button Name="CancelButton" Classes="flat round" ToolTip.Tip="Cancel (Esc)" AutomationProperties.Name="Cancel">
+              <Path Classes="icon" Data="{StaticResource Cross}" />
+            </Button>
+            <Button Name="DoneButton" Classes="flat accent" Content="Done" ToolTip.Tip="Save and copy (Enter)" />
+          </StackPanel>
+          <local:ToolList x:Name="Tools" Classes="picker" HorizontalAlignment="Left" AutomationProperties.Name="Annotation tools">
+            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+          </local:ToolList>
+        </DockPanel>
+        <local:StyleBar x:Name="StylePicker" />
+      </StackPanel>
+    </Border>
+  </Panel>
+</Window>

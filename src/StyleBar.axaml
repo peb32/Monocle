@@ -1,0 +1,18 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Monocle.StyleBar">
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+    <ListBox Name="Swatches" Classes="picker colors" AutomationProperties.Name="Color">
+      <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+    </ListBox>
+    <Rectangle Classes="divider" />
+    <ListBox Name="WidthPicker" Classes="picker" AutomationProperties.Name="Line width">
+      <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
+    </ListBox>
+    <Rectangle Classes="divider" />
+    <Button Name="UndoButton" Classes="flat round" AutomationProperties.Name="Undo">
+      <Path Classes="icon" Data="{StaticResource Undo}" />
+    </Button>
+    <Button Name="RedoButton" Classes="flat round" AutomationProperties.Name="Redo">
+      <Path Classes="icon" Data="{StaticResource Redo}" />
+    </Button>
+  </StackPanel>
+</UserControl>

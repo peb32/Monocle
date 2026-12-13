@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Input;
 
@@ -22,7 +23,7 @@ public class Options
           -a, --activewindow       Capture the active window
           -u, --windowundercursor  Capture the window under the pointer
           -r, --region             Capture a rectangular region
-          -p, --pointer            Include the mouse pointer
+          -p, --pointer            Include the mouse pointer (macOS: not with -a, -u)
           -e, --no-decoration      Leave out titlebar and borders (Windows)
           -S, --no-shadow          Leave out the window shadow (macOS)
           -d, --delay <ms>         Wait before capturing
@@ -86,10 +87,18 @@ public static class Logic
         Key.O, Key.U, Key.OemOpenBrackets, Key.I, Key.P, Key.Return, Key.L, Key.J, Key.OemQuotes, Key.K, Key.OemSemicolon, Key.OemPipe,
         Key.OemComma, Key.OemQuestion, Key.N, Key.M, Key.OemPeriod, Key.Tab, Key.Space, Key.OemTilde,
     ];
+    static readonly Dictionary<Key, uint> MacOtherKeys = new()
+    {
+        [Key.Left] = 123, [Key.Right] = 124, [Key.Down] = 125, [Key.Up] = 126, [Key.Home] = 115, [Key.End] = 119, [Key.PageUp] = 116, [Key.PageDown] = 121,
+        [Key.Delete] = 117, [Key.Back] = 51, [Key.Decimal] = 65, [Key.Multiply] = 67, [Key.Add] = 69, [Key.Divide] = 75, [Key.Subtract] = 78,
+        [Key.NumPad0] = 82, [Key.NumPad1] = 83, [Key.NumPad2] = 84, [Key.NumPad3] = 85, [Key.NumPad4] = 86, [Key.NumPad5] = 87, [Key.NumPad6] = 88,
+        [Key.NumPad7] = 89, [Key.NumPad8] = 91, [Key.NumPad9] = 92,
+    };
     static readonly uint[] MacFunctionKeys = [122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111, 105, 107, 113, 106, 64, 79, 80, 90]; // F1 to F20
 
     public static uint? MacKeyCode(Key key) =>
         key is >= Key.F1 and <= Key.F20 ? MacFunctionKeys[key - Key.F1] :
+        MacOtherKeys.TryGetValue(key, out var other) ? other :
         key != Key.None && Array.IndexOf(MacKeys, key) is >= 0 and var i ? (uint)i : null;
 
     public static string Name(KeyGesture g, bool mac)
@@ -105,6 +114,43 @@ public static class Logic
     public static bool CanBeGlobal(KeyGesture g) =>
         g.Key is Key.PrintScreen or Key.Pause or (>= Key.F1 and <= Key.F24)
         || (g.KeyModifiers & (KeyModifiers.Control | KeyModifiers.Alt | KeyModifiers.Meta)) != 0;
+
+    /// <summary>Reads GitHub's answer about the latest release. Null when it is not newer than current.</summary>
+    public static Update? NewerRelease(string json, Version current, string assetSuffix)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var release = doc.RootElement;
+        if (!Version.TryParse(release.GetProperty("tag_name").GetString()?.TrimStart('v'), out var version) || version <= current) return null;
+        var url = release.GetProperty("assets").EnumerateArray()
+            .Where(a => a.GetProperty("name").GetString()!.EndsWith(assetSuffix))
+            .Select(a => a.GetProperty("browser_download_url").GetString())
+            .FirstOrDefault() ?? release.GetProperty("html_url").GetString();
+        return url != null && url.StartsWith("https://github.com/") ? new(version, url) : null; // it gets opened, so trust nothing else
+    }
+
+    /// <summary>The part of the front window under p that is on this screen, in view units. Empty when there is none.</summary>
+    public static Rect WindowAt(IReadOnlyList<PixelRect> windows, PixelRect screen, Size view, Point p)
+    {
+        double sx = view.Width / screen.Width, sy = view.Height / screen.Height;
+        foreach (var w in windows)
+        {
+            var on = w.Intersect(screen);
+            var r = new Rect((on.X - screen.X) * sx, (on.Y - screen.Y) * sy, on.Width * sx, on.Height * sy);
+            if (on.Width > 0 && on.Height > 0 && r.Contains(p)) return r;
+        }
+        return default;
+    }
+
+    /// <summary>Where the toolbar goes: below the selection, else above it, else inside it.</summary>
+    public static Point PlaceBar(Rect sel, Size bar, Size screen)
+    {
+        const double Gap = 10, Label = 40; // the size label sits on top of the selection
+        double x = Math.Max(Gap, Math.Min(sel.Right - bar.Width, screen.Width - bar.Width - Gap));
+        double y = sel.Bottom + Gap;
+        if (y + bar.Height + Gap > screen.Height) y = sel.Top - Label - bar.Height;
+        if (y < Gap) y = Math.Max(Gap, Math.Min(sel.Bottom, screen.Height) - bar.Height - Gap);
+        return new(x, y);
+    }
 
     public static string DefaultPath(string folder, DateTime now, Func<string, bool> exists)
     {

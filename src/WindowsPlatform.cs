@@ -91,17 +91,32 @@ public class WindowsPlatform : Platform
         return CaptureRect(visible, pointer);
     }
 
+    public override IReadOnlyList<PixelRect> Windows()
+    {
+        var found = new List<PixelRect>();
+        EnumWindows((hwnd, _) =>
+        {
+            const int ClickThrough = 0x20, Overlay = 0x08080000; // layered and never active: invisible game overlays, tooltips
+            int style = GetWindowLong(hwnd, -20);
+            if (!IsWindowVisible(hwnd) || IsIconic(hwnd) || (style & ClickThrough) != 0 || (style & Overlay) == Overlay) return true;
+            if (DwmGetWindowAttribute(hwnd, 14, out int cloaked, 4) == 0 && cloaked != 0) return true; // other desktops and sleeping store apps
+            var name = new char[16];
+            if (new string(name, 0, GetClassName(hwnd, name, name.Length)) is "Progman" or "WorkerW") return true; // the desktop
+            if (DwmGetWindowAttribute(hwnd, 9, out RECT r, 16) == 0 && r.Right - r.Left >= 20 && r.Bottom - r.Top >= 20)
+                found.Add(new(new PixelPoint(r.Left, r.Top), new PixelPoint(r.Right, r.Bottom)));
+            return true;
+        }, 0);
+        return found;
+    }
+
     static PixelRect VirtualScreen => new(GetSystemMetrics(76), GetSystemMetrics(77), GetSystemMetrics(78), GetSystemMetrics(79));
 
     public override Task<Bitmap> CaptureAll(IReadOnlyList<Screen> screens, bool pointer) => CaptureRect(VirtualScreen, pointer);
 
-    public override Task<Bitmap?> CaptureRegion(IReadOnlyList<Screen> screens, bool pointer) =>
-        RegionWindow.Select(this, screens, pointer);
-
     Thread? hotkeys;
     uint hotkeysId;
 
-    public override IReadOnlyList<HotkeyAction> SetHotkeys(IReadOnlyDictionary<HotkeyAction, KeyGesture> keys, Action<HotkeyAction> pressed)
+    public override IReadOnlyList<Mode> SetHotkeys(IReadOnlyDictionary<Mode, KeyGesture> keys, Action<Mode> pressed)
     {
         const uint NoRepeat = 0x4000, WmQuit = 0x0012, WmHotkey = 0x0312;
         if (hotkeys != null)
@@ -111,12 +126,12 @@ public class WindowsPlatform : Platform
             hotkeys = null;
         }
         if (keys.Count == 0) return [];
-        var ready = new TaskCompletionSource<List<HotkeyAction>>();
+        var ready = new TaskCompletionSource<List<Mode>>();
         // Own thread: WM_HOTKEY without a window is a thread message, which Avalonia's loop would drop.
         hotkeys = new Thread(() =>
         {
             hotkeysId = GetCurrentThreadId();
-            var failed = new List<HotkeyAction>();
+            var failed = new List<Mode>();
             foreach (var (action, g) in keys)
             {
                 // KeyModifiers has the same values as MOD_ALT, MOD_CONTROL, MOD_SHIFT and MOD_WIN.
@@ -127,7 +142,7 @@ public class WindowsPlatform : Platform
             while (GetMessage(out var msg, 0, 0, 0) > 0)
             {
                 if (msg.Message != WmHotkey) continue;
-                var action = (HotkeyAction)msg.WParam;
+                var action = (Mode)msg.WParam;
                 Dispatcher.UIThread.Post(() => pressed(action));
             }
             foreach (var action in keys.Keys) UnregisterHotKey(0, (int)action);
@@ -168,7 +183,14 @@ public class WindowsPlatform : Platform
     [DllImport("user32", EntryPoint = "GetMessageW")] static extern int GetMessage(out MSG msg, nint hwnd, uint min, uint max);
     [DllImport("user32")] static extern bool AllowSetForegroundWindow(int pid);
     [DllImport("kernel32")] static extern bool AttachConsole(int pid);
+    delegate bool WindowCallback(nint hwnd, nint data);
+    [DllImport("user32")] static extern bool EnumWindows(WindowCallback callback, nint data);
+    [DllImport("user32")] static extern bool IsWindowVisible(nint hwnd);
+    [DllImport("user32")] static extern bool IsIconic(nint hwnd);
+    [DllImport("user32", EntryPoint = "GetWindowLongW")] static extern int GetWindowLong(nint hwnd, int index);
+    [DllImport("user32", EntryPoint = "GetClassNameW", CharSet = CharSet.Unicode)] static extern int GetClassName(nint hwnd, [Out] char[] name, int max);
     [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out RECT value, int size);
+    [DllImport("dwmapi")] static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out int value, int size);
     [DllImport("gdi32")] static extern nint CreateCompatibleDC(nint dc);
     [DllImport("gdi32")] static extern nint CreateDIBSection(nint dc, ref BITMAPINFOHEADER info, uint usage, out nint bits, nint section, uint offset);
     [DllImport("gdi32")] static extern nint SelectObject(nint dc, nint obj);

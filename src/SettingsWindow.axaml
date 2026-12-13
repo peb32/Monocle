@@ -7,12 +7,6 @@
       <Setter Property="FontWeight" Value="Bold" />
       <Setter Property="Margin" Value="4,22,0,8" />
     </Style>
-    <Style Selector="ToggleSwitch">
-      <Setter Property="DockPanel.Dock" Value="Right" />
-      <Setter Property="OnContent" Value="" />
-      <Setter Property="OffContent" Value="" />
-      <Setter Property="MinWidth" Value="0" />
-    </Style>
     <Style Selector="Button.recording /template/ ContentPresenter">
       <Setter Property="Background" Value="{StaticResource Warm}" />
       <Setter Property="Foreground" Value="{StaticResource OnWarm}" />
@@ -31,8 +25,8 @@
       <Border Classes="panel">
         <StackPanel Classes="rows">
           <DockPanel>
-            <ToggleSwitch Name="PointerBox" AutomationProperties.Name="Include the mouse pointer" />
-            <TextBlock Text="Include the mouse pointer" />
+            <ToggleSwitch Name="PointerBox" />
+            <TextBlock Name="PointerLabel" />
           </DockPanel>
           <Rectangle />
           <DockPanel>
@@ -52,8 +46,8 @@
           </DockPanel>
           <Rectangle />
           <DockPanel>
-            <ToggleSwitch Name="HideBox" AutomationProperties.Name="Hide Monocle after Save or Copy" />
-            <TextBlock Text="Hide Monocle after Save or Copy" />
+            <ToggleSwitch Name="HideBox" AutomationProperties.Name="Hide Monocle after Copy or Save as" />
+            <TextBlock Text="Hide Monocle after Copy or Save as" />
           </DockPanel>
         </StackPanel>
       </Border>
@@ -65,9 +59,15 @@
             <ToggleSwitch Name="LoginBox" AutomationProperties.Name="Start at login" />
             <TextBlock Text="Start at login" />
           </DockPanel>
+          <Rectangle />
+          <DockPanel>
+            <ToggleSwitch Name="UpdateBox" AutomationProperties.Name="Check GitHub for updates when Monocle starts" />
+            <TextBlock Text="Check GitHub for updates when Monocle starts" />
+          </DockPanel>
         </StackPanel>
       </Border>
       <TextBlock Name="LoginMessage" Margin="4,8,4,0" FontSize="12" Foreground="{StaticResource Warm}" TextWrapping="Wrap" IsVisible="False" />
+      <TextBlock Name="VersionText" Margin="4,12,4,0" FontSize="12" Foreground="{StaticResource Muted}" />
     </StackPanel>
   </ScrollViewer>
 </Window>

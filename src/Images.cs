@@ -11,7 +11,6 @@ public static class Images
 
     public static string SaveDefault(Bitmap image)
     {
-        Directory.CreateDirectory(Folder);
         var path = Logic.DefaultPath(Folder, DateTime.Now, File.Exists);
         Save(image, path, false);
         return path;
@@ -25,6 +24,7 @@ public static class Images
             ".jpg" or ".jpeg" => new JpegBitmapEncoderOptions { Quality = 90 },
             var other => throw new InvalidOperationException($"Cannot save as \"{other}\". Use .png or .jpg."),
         };
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         // Written beside the target first, so a failed save never damages an existing file.
         var temp = Path.Combine(Path.GetDirectoryName(path)!, Path.GetRandomFileName());
         try
@@ -37,6 +37,7 @@ public static class Images
 
     public static async Task Copy(Bitmap image, TopLevel top)
     {
+        if (OperatingSystem.IsMacOS()) { await MacPlatform.CopyImage(image); return; }
         var clipboard = top.Clipboard ?? throw new InvalidOperationException("No clipboard available.");
         var item = new DataTransferItem();
         item.SetBitmap(image);

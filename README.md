@@ -17,10 +17,12 @@
 
 ## Features
 
-- **Five capture modes:** all monitors, current monitor, active window, window under the cursor, or a region
-- **Annotations:** pen, highlighter, line, arrow, rectangle, ellipse, pixelate, text and numbered markers
+- **Five capture modes:** all monitors, current monitor, active window, window under the cursor, or an area
+- **Edit on the screen:** drag out an area or click a window, and draw on it right there, without opening a window
+- **Annotations:** pen, highlighter, line, arrow, rectangle, ellipse, pixelate, text and numbered markers. Move or delete any of them later
 - **Always ready:** waits in the tray or menu bar for a shortcut, and you choose the keys
-- **Save or copy:** PNG, JPEG or straight to the clipboard
+- **Saves by itself:** every screenshot goes to your screenshots folder, and areas are also copied to the clipboard
+- **Update check:** optional, asks GitHub for a newer version when Monocle starts
 - **Scriptable:** every capture mode works from the command line
 
 ## Install
@@ -46,10 +48,15 @@ Open the `.dmg` and drag Monocle to Applications. Pick `arm64` for Apple silicon
 
 | Action | Windows and macOS |
 |:--|:--|
-| Take a full screenshot and open it | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> |
-| Save a region | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>1</kbd> |
-| Save the active window | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>2</kbd> |
-| Save the full screen | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>3</kbd> |
+| Select an area | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> |
+| Capture the current monitor | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>1</kbd> |
+| Capture the active window | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>2</kbd> |
+| Capture all monitors | <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>3</kbd> |
+| Capture the window under the cursor | Off |
+
+**Areas** are edited on the screen. **Done** saves and copies the result, <kbd>Esc</kbd> throws it away.
+
+**Everything else** is saved at once and opens in Monocle. What you draw there is written to the same file when you leave the window. Use **Save as** to keep a separate copy.
 
 Files go to `Pictures/Monocle` unless you pick another folder.
 
@@ -59,25 +66,28 @@ Change any of them, or turn them off, in **Settings**: open it from the tray men
 > To use <kbd>Print</kbd> by itself on Windows 11, first turn off **Use the Print screen key to open screen capture** in **Settings > Bluetooth & devices > Keyboard** (on older versions, **Settings > Accessibility > Keyboard**). Otherwise it opens Snipping Tool.
 
 <details>
-<summary><b>Keys in the region selector (Windows)</b></summary>
+<summary><b>Keys while selecting an area</b></summary>
 
 | Key | Action |
 |:--|:--|
+| <kbd>Enter</kbd> | Done: save and copy |
+| <kbd>Esc</kbd> | Cancel |
 | Arrows | Move the selection |
 | <kbd>Alt</kbd> + arrows | Resize the selection |
 | <kbd>Shift</kbd> + arrows | Move by 1 pixel |
-| <kbd>Enter</kbd> or double-click | Capture |
-| Right-click | Clear the selection |
-| <kbd>Esc</kbd> | Cancel |
+| <kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd> | Undo / redo (<kbd>⌘</kbd> on macOS) |
+| Right-click | Clear the selection, then cancel |
 
-macOS uses its own built-in selector.
+Click a window to select it, or drag out an area. Drag an edge to resize. Drag outside the selection to start a new one.
+
+With the move tool, drag a drawing to move it. <kbd>Delete</kbd> removes the selected one.
 
 </details>
 
 ## Command line
 
 ```sh
-Monocle --region                                 # select a region, then open it
+Monocle --region                                 # select an area, then open it
 Monocle --background --fullscreen -o shot.png    # capture to a file and exit
 Monocle --background --activewindow --copy-image # copy the active window
 Monocle --help                                   # all options
@@ -97,9 +107,9 @@ dotnet run --project tests    # test
 | Installer | Command | Needs |
 |:--|:--|:--|
 | Windows | see the top of `installer/windows.nsi` | [NSIS](https://nsis.sourceforge.io) |
-| macOS | `bash installer/macos.sh 0.1.0 arm64` | a Mac |
+| macOS | `bash installer/macos.sh 0.2.0 arm64` | a Mac |
 
-Pushing a tag such as `v0.1.0` builds all installers on GitHub Actions and publishes a release there.
+Pushing a tag such as `v0.2.0` builds all installers on GitHub Actions and publishes a release there.
 
 ## Credits
 

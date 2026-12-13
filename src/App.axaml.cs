@@ -15,9 +15,10 @@ public class App : Application
     IClassicDesktopStyleApplicationLifetime desktop = null!;
     MainWindow window = null!;
     CancellationTokenSource? countdown;
-    readonly Dictionary<HotkeyAction, (NativeMenuItem Item, string Label)> trayItems = [];
+    readonly Dictionary<Mode, (NativeMenuItem Item, string Label)> trayItems = [];
     SettingsWindow? settings;
-    bool capturing;
+    NativeMenu menu = null!;
+    bool capturing, updateOffered;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -38,7 +39,9 @@ public class App : Application
         {
             await Task.Delay(o.Delay ?? default);
             var host = new Window();
-            var image = await Grab(new Shot(o.Mode ?? Mode.Full, o.Pointer, !o.NoFrame, default), host.Screens.All);
+            var image = o.Mode == Mode.Region
+                ? (await RegionWindow.Select(Os, host.Screens.All, o.Pointer, false))?.Image
+                : await Grab(new Shot(o.Mode ?? Mode.Full, o.Pointer, !o.NoFrame, default), host.Screens.All);
             if (image != null)
             {
                 if (o.Copy) await Images.Copy(image, host);
@@ -56,37 +59,48 @@ public class App : Application
         window = new MainWindow(this);
         AddTrayIcon();
         ApplyHotkeys();
-        if (HotkeyProblem != null) Toast.Show(HotkeyProblem, null);
         _ = Program.Listen(Handle);
+        InputElement.KeyDownEvent.AddClassHandler<Window>(OnWindowKey);
         if (this.TryGetFeature<IActivatableLifetime>() is { } activatable)
             activatable.Activated += (_, e) => { if (e.Kind == ActivationKind.Reopen) ShowWindow(); };
-        if (Settings.Current.WelcomedInstall != Os.InstallId && Program.Options.Mode == null) ShowWelcome();
+        if (HotkeyProblem != null) ShowSettings(); // it says which one, and other keys can be picked there
+        // On macOS --tray means start at login, where a welcome would only be in the way. Windows setup starts us with it.
+        bool login = Program.Options.Tray && OperatingSystem.IsMacOS();
+        if (Settings.Current.WelcomedInstall != Os.InstallId && Program.Options.Mode == null && !login) ShowWelcome();
         else if (!Program.Options.Tray) Handle(Program.Options);
+        CheckForUpdates();
+    }
+
+    // Without a menu bar of its own, macOS gives an app none of these.
+    void OnWindowKey(Window w, KeyEventArgs e)
+    {
+        bool mac = OperatingSystem.IsMacOS();
+        if (e.KeyModifiers != (mac ? KeyModifiers.Meta : KeyModifiers.Control)) return;
+        if (e.Key == Key.W) w.Close();
+        else if (e.Key == Key.OemComma) ShowSettings();
+        else if (e.Key == Key.Q && mac) desktop.Shutdown();
+        else return;
+        e.Handled = true;
     }
 
     void Handle(Options o)
     {
         if (o.Tray) return;
+        if (o.Mode == null && o.Delay == null) { ShowWindow(); return; }
         var s = Settings.Current;
         _ = Capture(new Shot(o.Mode ?? Mode.Full, o.Pointer || s.Pointer, s.Frame && !o.NoFrame, o.Delay ?? default), true);
     }
 
-    void OnHotkey(HotkeyAction action)
-    {
-        // Never throw away annotations in progress: bring the window forward instead.
-        if (action == HotkeyAction.Open && window.HasUnsavedAnnotations) { ShowWindow(); return; }
-        var mode = action switch { HotkeyAction.Active => Mode.Active, HotkeyAction.Region => Mode.Region, _ => Mode.Full };
-        _ = Capture(new Shot(mode, Settings.Current.Pointer, Settings.Current.Frame, default), action == HotkeyAction.Open);
-    }
+    void OnHotkey(Mode mode) => _ = Capture(new Shot(mode, Settings.Current.Pointer, Settings.Current.Frame, default), false);
 
     /// <summary>What to tell the user about shortcuts the OS refused, or null.</summary>
     public string? HotkeyProblem { get; private set; }
 
     /// <summary>Registers the shortcuts from the settings and shows them everywhere. Returns the refused ones.</summary>
-    public IReadOnlyList<HotkeyAction> ApplyHotkeys()
+    public IReadOnlyList<Mode> ApplyHotkeys()
     {
-        var keys = new Dictionary<HotkeyAction, KeyGesture>();
-        foreach (var action in Enum.GetValues<HotkeyAction>())
+        var keys = new Dictionary<Mode, KeyGesture>();
+        foreach (var action in Enum.GetValues<Mode>())
             if (Settings.Current.Shortcut(action) is { } g) keys[action] = g;
         var failed = Os.SetHotkeys(keys, OnHotkey);
         HotkeyProblem = failed.Count == 0 ? null
@@ -97,7 +111,7 @@ public class App : Application
         return failed;
     }
 
-    public void PauseHotkeys() => Os.SetHotkeys(new Dictionary<HotkeyAction, KeyGesture>(), OnHotkey);
+    public void PauseHotkeys() => Os.SetHotkeys(new Dictionary<Mode, KeyGesture>(), OnHotkey);
 
     void ShowWelcome()
     {
@@ -120,12 +134,30 @@ public class App : Application
 
     public void CancelCountdown() => countdown?.Cancel();
 
-    /// <summary>Captures into the window, or with gui false saves to the default folder and shows a notice.</summary>
-    public async Task Capture(Shot shot, bool gui)
+    /// <summary>Asks GitHub when the user allowed it, and offers a newer version in the window and the tray menu.</summary>
+    public async void CheckForUpdates()
+    {
+        if (!Settings.Current.CheckUpdates || updateOffered || await Updates.Find() is not { } found || updateOffered) return;
+        updateOffered = true;
+        window.ShowUpdate(found);
+        var item = new NativeMenuItem($"Get Monocle {found.Version}");
+        item.Click += (_, _) => Download(found);
+        menu.Items.Insert(1, item);
+    }
+
+    public async void Download(Update found) => await window.Launcher.LaunchUriAsync(new Uri(found.Url));
+
+    /// <summary>
+    /// Takes a screenshot and saves it. An area is edited on the screen and also copied. Everything else opens in the window,
+    /// and so does an area chosen from there.
+    /// </summary>
+    public async Task Capture(Shot shot, bool fromWindow)
     {
         if (capturing) return;
+        if (!window.SaveEdits()) { ShowWindow(); return; } // never throw away drawings
         capturing = true;
-        bool wasVisible = false;
+        List<Window> hidden = [];
+        bool show = false;
         try
         {
             if (shot.Delay > TimeSpan.Zero)
@@ -137,41 +169,41 @@ public class App : Application
                     await Task.Delay(left < TimeSpan.FromSeconds(1) ? left : TimeSpan.FromSeconds(1), countdown.Token);
                 }
             }
-            Toast.CloseCurrent();
-            wasVisible = window.IsVisible;
-            if (wasVisible)
-            {
-                window.Hide();
-                await Task.Delay(250); // lets the OS finish its hide animation and focus the next window
-            }
-            var image = await Grab(shot, window.Screens.All);
-            if (image != null && gui) { window.SetImage(image); wasVisible = true; }
-            else if (image != null)
-            {
-                var path = Images.SaveDefault(image);
-                Toast.Show($"Screenshot saved\n{Path.GetFileName(path)}\nClick to show in folder", path);
-            }
+            bool region = shot.Mode == Mode.Region;
+            if (fromWindow || !region) hidden = [.. desktop.Windows.Where(w => w.IsVisible)];
+            foreach (var w in hidden) w.Hide();
+            if (hidden.Count > 0) await Task.Delay(250); // lets the OS finish its hide animation and focus the next window
+
+            var selection = region ? await RegionWindow.Select(Os, window.Screens.All, shot.Pointer, !fromWindow) : new(await Grab(shot, window.Screens.All), true);
+            if (selection == null) return;
+            string? path = null, problem = null;
+            try { path = Images.SaveDefault(selection.Image); }
+            catch (Exception e) { problem = "Not saved. " + e.Message; }
+            if (region)
+                try { await Images.Copy(selection.Image, window); }
+                catch (Exception e) { problem = $"{problem} Not copied. {e.Message}".Trim(); }
+            show = fromWindow || selection.Open || problem != null;
+            if (show) window.SetImage(selection.Image, path, problem);
         }
         catch (OperationCanceledException) { }
-        catch (Exception e) when (gui) { window.SetStatus(e.Message); wasVisible = true; }
-        catch (Exception e) { Toast.Show("Screenshot failed\n" + e.Message, null); }
+        catch (Exception e) { window.SetStatus(e.Message); show = true; }
         finally
         {
             countdown = null;
             capturing = false;
             window.ShowCountdown(0);
-            if (wasVisible) ShowWindow();
+            foreach (var w in hidden) w.Show();
+            if (show || hidden.Contains(window)) ShowWindow();
         }
     }
 
-    static async Task<Bitmap?> Grab(Shot shot, IReadOnlyList<Screen> screens)
+    static async Task<Bitmap> Grab(Shot shot, IReadOnlyList<Screen> screens)
     {
         var cursor = Os.Cursor;
         return shot.Mode switch
         {
             Mode.Full => await Os.CaptureAll(screens, shot.Pointer),
             Mode.Monitor => await Os.CaptureRect((screens.FirstOrDefault(s => s.Bounds.Contains(cursor)) ?? screens[0]).Bounds, shot.Pointer),
-            Mode.Region => await Os.CaptureRegion(screens, shot.Pointer),
             _ => await Os.CaptureWindow(shot.Mode == Mode.UnderCursor, shot.Frame, shot.Pointer),
         };
     }
@@ -191,7 +223,7 @@ public class App : Application
             item.Click += (_, _) => run();
             return item;
         }
-        var menu = new NativeMenu { Item("Open Monocle", ShowWindow), new NativeMenuItemSeparator() };
+        menu = new NativeMenu { Item("Open Monocle", ShowWindow), new NativeMenuItemSeparator() };
         foreach (var (action, label) in SettingsWindow.Labels)
         {
             var item = Item(label, () => OnHotkey(action));
@@ -202,6 +234,11 @@ public class App : Application
         menu.Add(Item("Settings...", ShowSettings));
         menu.Add(Item("Quit", () => desktop.Shutdown()));
         var tray = new TrayIcon { Icon = window.Icon, ToolTipText = "Monocle", Menu = menu };
+        if (OperatingSystem.IsMacOS())
+        {
+            tray.Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://Monocle/Assets/tray-mac.png")));
+            MacOSProperties.SetIsTemplateIcon(tray, true); // macOS colors it to match the menu bar
+        }
         tray.Clicked += (_, _) => ShowWindow();
         TrayIcon.SetIcons(this, [tray]);
     }

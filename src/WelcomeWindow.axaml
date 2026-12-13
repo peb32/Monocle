@@ -6,6 +6,14 @@
     <TextBlock Text="Thanks for using Monocle" FontSize="24" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,16,0,6" />
     <TextBlock Name="Where" Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap" Margin="0,0,0,20" />
     <Border Classes="panel"><StackPanel Name="Keys" Classes="rows" /></Border>
+    <Border Classes="panel" Margin="0,12,0,0">
+      <StackPanel Classes="rows">
+        <DockPanel>
+          <ToggleSwitch Name="UpdateBox" AutomationProperties.Name="Check GitHub for updates when Monocle starts" />
+          <TextBlock Text="Check GitHub for updates when Monocle starts" />
+        </DockPanel>
+      </StackPanel>
+    </Border>
     <Button Classes="accent" Content="Done" HorizontalAlignment="Stretch" IsDefault="True" IsCancel="True" Margin="0,20,0,6" Click="OnDone" />
     <Button Classes="flat" Background="Transparent" Foreground="{StaticResource Accent}" Content="Change shortcuts" HorizontalAlignment="Center" Click="OnChange" />
   </StackPanel>

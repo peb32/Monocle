@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
@@ -22,6 +23,7 @@ public class MacPlatform : Platform
     static string AgentPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library/LaunchAgents/monocle.plist");
 
     public override string FrameLabel => "Include window shadow";
+    public override string PointerLabel => "Include the mouse pointer (not in window captures)";
 
     // Copying the app from the disk image makes a new file, so a new inode. Its dates are copied and do not change.
     public override string InstallId
@@ -37,7 +39,8 @@ public class MacPlatform : Platform
 
     public override bool StartAtLogin
     {
-        get => File.Exists(AgentPath);
+        // Off when the app was moved since: the old path would not start.
+        get => File.Exists(AgentPath) && File.ReadAllText(AgentPath).Contains($"<string>{SecurityElement.Escape(Environment.ProcessPath)}</string>");
         set
         {
             if (!value) { File.Delete(AgentPath); return; }
@@ -80,7 +83,29 @@ public class MacPlatform : Platform
         return result;
     }
 
-    public override Task<Bitmap?> CaptureRegion(IReadOnlyList<Screen> screens, bool pointer) => Run(["-i", "-s"]);
+    // Above the menu bar and the Dock, and on top of full screen apps instead of switching away from them.
+    public override void RaiseOverlay(Window window)
+    {
+        if (window.TryGetPlatformHandle() is not IMacOSTopLevelPlatformHandle { NSWindow: var ns } || ns == 0) return;
+        Send(ns, sel_registerName("setLevel:"), 1000); // NSScreenSaverWindowLevel
+        Send(ns, sel_registerName("setCollectionBehavior:"), 1 | 256); // canJoinAllSpaces, fullScreenAuxiliary
+    }
+
+    /// <summary>Copies at once. Avalonia only promises the image, so it would be gone when Monocle quits.</summary>
+    public static async Task CopyImage(Bitmap image)
+    {
+        var dir = Directory.CreateTempSubdirectory("monocle");
+        try
+        {
+            var file = Path.Combine(dir.FullName, "copy.png");
+            image.Save(file, PngBitmapEncoderOptions.Default);
+            using var p = Process.Start("/usr/bin/osascript",
+                ["-e", "on run argv", "-e", "set the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)", "-e", "end run", file]);
+            await p.WaitForExitAsync();
+            if (p.ExitCode != 0) throw new InvalidOperationException("macOS did not accept the image.");
+        }
+        finally { dir.Delete(true); }
+    }
 
     static async Task<Bitmap?> Run(string[] args)
     {
@@ -111,26 +136,36 @@ public class MacPlatform : Platform
     static int FindWindow(bool underCursor)
     {
         var cursor = CursorPoint();
-        var list = CGWindowListCopyWindowInfo(1 | 16, 0); // on screen, without desktop elements; front to back
-        if (list == 0) throw new InvalidOperationException("No window found.");
-        try
+        foreach (var w in WindowList())
         {
-            for (nint i = 0; i < CFArrayGetCount(list); i++)
-            {
-                var w = CFArrayGetValueAtIndex(list, i);
-                int layer = Number(w, "kCGWindowLayer");
-                if (Number(w, "kCGWindowOwnerPID") == Environment.ProcessId) continue;
-                if (!CGRectMakeWithDictionaryRepresentation(Value(w, "kCGWindowBounds"), out var r)) continue;
-                if (r.W < 20 || r.H < 20 || Alpha(w) == 0) continue; // invisible helper windows
-                // 0 normal, 3 floating, 8 modal, 101 popup menu. Others are the Dock, menu bar and system overlays.
-                bool match = underCursor
-                    ? layer is 0 or 3 or 8 or 101 && cursor.X >= r.X && cursor.X < r.X + r.W && cursor.Y >= r.Y && cursor.Y < r.Y + r.H
-                    : layer == 0;
-                if (match) return Number(w, "kCGWindowNumber");
-            }
+            if (w.Owner == Environment.ProcessId) continue;
+            var r = w.Bounds;
+            bool match = underCursor ? cursor.X >= r.X && cursor.X < r.X + r.W && cursor.Y >= r.Y && cursor.Y < r.Y + r.H : w.Layer == 0;
+            if (match) return w.Number;
         }
-        finally { CFRelease(list); }
         throw new InvalidOperationException("No window found.");
+    }
+
+    public override IReadOnlyList<PixelRect> Windows() =>
+        [.. WindowList().Select(w => new PixelRect((int)w.Bounds.X, (int)w.Bounds.Y, (int)w.Bounds.W, (int)w.Bounds.H))];
+
+    /// <summary>Normal windows and popups, front to back.</summary>
+    static List<(int Number, int Owner, int Layer, CGRect Bounds)> WindowList()
+    {
+        var found = new List<(int, int, int, CGRect)>();
+        var list = CGWindowListCopyWindowInfo(1 | 16, 0); // on screen, without desktop elements; front to back
+        if (list == 0) return found;
+        for (nint i = 0; i < CFArrayGetCount(list); i++)
+        {
+            var w = CFArrayGetValueAtIndex(list, i);
+            int layer = Number(w, "kCGWindowLayer");
+            if (layer is not (0 or 3 or 8 or 101)) continue; // normal, floating, modal, popup menu. Others are the Dock, menu bar and system overlays.
+            if (!CGRectMakeWithDictionaryRepresentation(Value(w, "kCGWindowBounds"), out var r)) continue;
+            if (r.W < 20 || r.H < 20 || Alpha(w) == 0) continue; // invisible helper windows
+            found.Add((Number(w, "kCGWindowNumber"), Number(w, "kCGWindowOwnerPID"), layer, r));
+        }
+        CFRelease(list);
+        return found;
     }
 
     static nint Value(nint dict, string key)
@@ -153,10 +188,10 @@ public class MacPlatform : Platform
         return v != 0 && CFNumberGetDouble(v, 13, out double a) ? a : 1;
     }
 
-    static Action<HotkeyAction>? pressed;
+    static Action<Mode>? pressed;
     readonly List<nint> hotkeys = [];
 
-    public override unsafe IReadOnlyList<HotkeyAction> SetHotkeys(IReadOnlyDictionary<HotkeyAction, KeyGesture> keys, Action<HotkeyAction> callback)
+    public override unsafe IReadOnlyList<Mode> SetHotkeys(IReadOnlyDictionary<Mode, KeyGesture> keys, Action<Mode> callback)
     {
         var target = GetApplicationEventTarget();
         if (pressed == null)
@@ -167,23 +202,40 @@ public class MacPlatform : Platform
         pressed = callback;
         foreach (var hotkey in hotkeys) UnregisterEventHotKey(hotkey);
         hotkeys.Clear();
-        var failed = new List<HotkeyAction>();
+        var failed = new List<Mode>();
+        var system = SystemHotkeys();
         foreach (var (action, g) in keys)
         {
             uint mods = (g.KeyModifiers.HasFlag(KeyModifiers.Meta) ? 0x100u : 0) | (g.KeyModifiers.HasFlag(KeyModifiers.Shift) ? 0x200u : 0)
                 | (g.KeyModifiers.HasFlag(KeyModifiers.Alt) ? 0x800u : 0) | (g.KeyModifiers.HasFlag(KeyModifiers.Control) ? 0x1000u : 0);
             var id = new EventHotKeyID { Signature = 0x4D4E434C, Id = (uint)action };
-            if (Logic.MacKeyCode(g.Key) is { } code && RegisterEventHotKey(code, mods, id, target, 0, out var hotkey) == 0) hotkeys.Add(hotkey);
+            if (Logic.MacKeyCode(g.Key) is { } code && !system.Contains((code, mods)) && RegisterEventHotKey(code, mods, id, target, 0, out var hotkey) == 0) hotkeys.Add(hotkey);
             else failed.Add(action);
         }
         return failed;
+    }
+
+    // macOS accepts a shortcut it already uses itself, such as Cmd+Shift+4, and then never delivers it.
+    static HashSet<(uint Code, uint Modifiers)> SystemHotkeys()
+    {
+        var found = new HashSet<(uint, uint)>();
+        if (CopySymbolicHotKeys(out var list) != 0) return found;
+        for (nint i = 0; i < CFArrayGetCount(list); i++)
+        {
+            var key = CFArrayGetValueAtIndex(list, i);
+            var enabled = Value(key, "kHISymbolicHotKeyEnabled");
+            if (enabled != 0 && CFBooleanGetValue(enabled))
+                found.Add(((uint)Number(key, "kHISymbolicHotKeyCode"), (uint)Number(key, "kHISymbolicHotKeyModifiers") & 0x1F00));
+        }
+        CFRelease(list);
+        return found;
     }
 
     [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
     static int OnHotkey(nint next, nint e, nint data)
     {
         if (GetEventParameter(e, 0x2D2D2D2D, 0x686B6964, 0, 8, 0, out var id) == 0) // '----', 'hkid'
-            Dispatcher.UIThread.Post(() => pressed?.Invoke((HotkeyAction)id.Id));
+            Dispatcher.UIThread.Post(() => pressed?.Invoke((Mode)id.Id));
         return 0;
     }
 
@@ -200,13 +252,17 @@ public class MacPlatform : Platform
     [DllImport(CG)] static extern CGPoint CGEventGetLocation(nint e);
     [DllImport(CG)] static extern nint CGWindowListCopyWindowInfo(uint options, uint relativeTo);
     [DllImport(CG)] [return: MarshalAs(UnmanagedType.I1)] static extern bool CGRectMakeWithDictionaryRepresentation(nint dict, out CGRect rect);
+    [DllImport("/usr/lib/libobjc.dylib")] static extern nint sel_registerName(string name);
+    [DllImport("/usr/lib/libobjc.dylib", EntryPoint = "objc_msgSend")] static extern void Send(nint target, nint selector, nint value);
     [DllImport(CF)] static extern void CFRelease(nint o);
+    [DllImport(CF)] [return: MarshalAs(UnmanagedType.I1)] static extern bool CFBooleanGetValue(nint value);
     [DllImport(CF)] static extern nint CFArrayGetCount(nint array);
     [DllImport(CF)] static extern nint CFArrayGetValueAtIndex(nint array, nint index);
     [DllImport(CF)] static extern nint CFDictionaryGetValue(nint dict, nint key);
     [DllImport(CF)] static extern nint CFStringCreateWithCString(nint allocator, [MarshalAs(UnmanagedType.LPUTF8Str)] string s, uint encoding);
     [DllImport(CF)] [return: MarshalAs(UnmanagedType.I1)] static extern bool CFNumberGetValue(nint number, nint type, out int value);
     [DllImport(CF, EntryPoint = "CFNumberGetValue")] [return: MarshalAs(UnmanagedType.I1)] static extern bool CFNumberGetDouble(nint number, nint type, out double value);
+    [DllImport(Carbon)] static extern int CopySymbolicHotKeys(out nint list);
     [DllImport(Carbon)] static extern nint GetApplicationEventTarget();
     [DllImport(Carbon)] static extern unsafe int InstallEventHandler(nint target, delegate* unmanaged[Cdecl]<nint, nint, nint, int> handler, nuint count, EventTypeSpec* types, nint data, nint handlerRef);
     [DllImport(Carbon)] static extern int RegisterEventHotKey(uint keyCode, uint modifiers, EventHotKeyID id, nint target, uint options, out nint hotKeyRef);
